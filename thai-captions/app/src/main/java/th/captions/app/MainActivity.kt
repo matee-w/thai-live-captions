@@ -8,7 +8,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -33,8 +35,8 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Keeps the screen awake while captions run, and for 5 minutes after they stop so the
-     * last words can still be read. After that the tablet's normal sleep timeout applies.
+     * Keeps the screen awake while captions run, and for a set time after they stop (Settings,
+     * default 5 minutes) so the last words can still be read. Then the normal sleep timeout applies.
      */
     private fun keepScreenOnWhileListening(app: App) {
         lifecycleScope.launch {
@@ -42,12 +44,13 @@ class MainActivity : ComponentActivity() {
             app.engine.state
                 .map { it.status == Status.RUNNING || it.status == Status.LOADING || it.status == Status.STOPPING }
                 .distinctUntilChanged()
-                .collectLatest { active ->
+                .combine(snapshotFlow { app.settings.screenOnAfterMin }) { active, min -> active to min }
+                .collectLatest { (active, min) ->
                     if (active) {
                         wasActive = true
                         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     } else {
-                        if (wasActive) delay(KEEP_ON_AFTER_STOP_MS)
+                        if (wasActive) delay(min * 60_000L)
                         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     }
                 }
@@ -68,9 +71,5 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Captions only run while the app is on screen.
         if (!isChangingConfigurations) (application as App).engine.stop()
-    }
-
-    private companion object {
-        const val KEEP_ON_AFTER_STOP_MS = 5 * 60_000L
     }
 }

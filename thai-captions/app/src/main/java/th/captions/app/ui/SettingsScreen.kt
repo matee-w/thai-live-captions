@@ -57,6 +57,10 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, o
                 Choice(listOf(0 to stringResource(R.string.off)) + listOf(5, 10, 20, 30).map { it to stringResource(R.string.seconds, it) },
                     settings.autoStopSec) { settings.updateAutoStop(it) }
             }
+            Section(stringResource(R.string.screen_on_after), stringResource(R.string.screen_on_after_desc)) {
+                Choice(listOf(0 to stringResource(R.string.off)) + listOf(1, 2, 5, 10, 30).map { it to stringResource(R.string.minutes, it) },
+                    settings.screenOnAfterMin) { settings.updateScreenOnAfter(it) }
+            }
             Section(stringResource(R.string.auto_start), stringResource(R.string.auto_start_desc)) {
                 Switch(checked = settings.autoStart, onCheckedChange = { settings.updateAutoStart(it) })
             }

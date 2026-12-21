@@ -85,4 +85,7 @@ Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR by SCB 10X (CC-BY-SA-4.0) ·
     <string name="stopped_after">Stopped · %1$s</string>
     <string name="tap_to_retry">Tap to try again</string>
     <string name="hint_idle_hold">Point the tablet or mic at the speaker · press and hold to stop</string>
+    <string name="screen_on_after">Keep screen on after stopping</string>
+    <string name="screen_on_after_desc">The screen stays on while listening, then for this long after captions stop so you can still read them, then sleeps as usual</string>
+    <string name="minutes">%1$d min</string>
 </resources>
