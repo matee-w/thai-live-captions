@@ -4,34 +4,42 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
 import th.captions.app.App
 import th.captions.app.R
 import th.captions.app.audio.AudioInputs
@@ -39,106 +47,165 @@ import th.captions.app.audio.CaptionState
 import th.captions.app.audio.InputKind
 import th.captions.app.audio.Status
 
-private val GREEN = Color(0xFF2E7D32)
-private val RED = Color(0xFFD32F2F)
+// Status bar colours, chosen for at least 4.5:1 contrast with their text.
+private val BAR_IDLE = Color(0xFF263238)
+private val BAR_LISTENING = Color(0xFF1B5E20)
+private val BAR_LOADING = Color(0xFFFFB300)
+private val BAR_ERROR = Color(0xFFC62828)
+private val AMBER = Color(0xFFFFC107)
 
+/**
+ * Captions with one gesture model: tap anywhere to start, press and hold anywhere to stop.
+ * A stray tap while running only reminds you how to stop, so it can't end a conversation by accident.
+ * A status bar under the toolbar shows what the app is doing.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CaptionScreen(app: App, onHistory: () -> Unit, onSettings: () -> Unit) {
     val ctx = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val settings = app.settings
     val engine = app.engine
     val state by engine.state.collectAsState()
     val colors = captionColors(settings.theme)
     var permissionDenied by remember { mutableStateOf(false) }
+    var holdHint by remember { mutableIntStateOf(0) }
+    LaunchedEffect(holdHint) { if (holdHint > 0) { delay(2500); holdHint = 0 } }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         permissionDenied = !ok
         if (ok) app.startCaptions()
     }
     val idle = state.status == Status.IDLE || state.status == Status.ERROR
+    val active = state.status == Status.RUNNING || state.status == Status.LOADING
     val start = {
+        permissionDenied = false
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) app.startCaptions()
         else permLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
-    val onStartStop = {
-        when (state.status) {
-            Status.RUNNING, Status.LOADING -> engine.stop()
-            Status.STOPPING -> Unit
-            else -> start()
-        }
-    }
-
-    val font = rememberCaptionFont(settings, app.fonts)
     val startLabel = stringResource(R.string.start)
-    val toolbar: @Composable () -> Unit = { Toolbar(app, state, onStartStop, onHistory, onSettings, permissionDenied) }
-    // While idle the whole caption area is the start target (with ripple and a TalkBack label).
-    val tapToStart = if (idle) Modifier.clickable(onClickLabel = startLabel, role = Role.Button) { start() } else Modifier
+    val stopLabel = stringResource(R.string.stop)
+    val gesture = Modifier.combinedClickable(
+        onClickLabel = if (idle) startLabel else null,
+        onLongClickLabel = if (active) stopLabel else null,
+        onLongClick = if (active) ({ haptics.performHapticFeedback(HapticFeedbackType.LongPress); engine.stop() }) else null,
+        onClick = { if (idle) start() else if (active) holdHint++ },
+    )
+    val font = rememberCaptionFont(settings, app.fonts)
+    val toolbar: @Composable () -> Unit = { Toolbar(app, state, onHistory, onSettings) }
+    val bar: @Composable () -> Unit = { StatusBar(state, settings.autoStopSec, permissionDenied, holdHint > 0, gesture) }
 
     Column(Modifier.fillMaxSize().background(colors.background)) {
         if (settings.split) {
-            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().rotate(180f).then(tapToStart))
+            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().rotate(180f).then(gesture))
             toolbar()
-            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().then(tapToStart))
+            bar()
+            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().then(gesture))
         } else {
             toolbar()
-            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().then(tapToStart))
+            bar()
+            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().then(gesture))
+        }
+    }
+}
+
+@Composable
+private fun StatusBar(state: CaptionState, autoStopSec: Int, permissionDenied: Boolean, holdHint: Boolean, gesture: Modifier) {
+    val time = "%d:%02d".format(state.elapsedSec / 60, state.elapsedSec % 60)
+    val lagging = state.status == Status.RUNNING && state.lagMs > 1500
+    val bg by animateColorAsState(
+        when {
+            permissionDenied || state.status == Status.ERROR -> BAR_ERROR
+            state.status == Status.LOADING -> BAR_LOADING
+            state.status == Status.RUNNING -> BAR_LISTENING
+            else -> BAR_IDLE
+        }, label = "bar",
+    )
+    val fg = if (state.status == Status.LOADING) Color.Black else Color.White
+
+    Row(
+        gesture.fillMaxWidth().heightIn(min = 72.dp).background(bg).padding(horizontal = 20.dp, vertical = 10.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        // Left: what is happening now.
+        when {
+            permissionDenied -> Title(stringResource(R.string.mic_permission), fg, Modifier.weight(1f))
+            state.status == Status.ERROR -> Title(stringResource(R.string.error, state.error ?: ""), fg, Modifier.weight(1f))
+            state.status == Status.LOADING -> {
+                CircularProgressIndicator(Modifier.size(28.dp), color = fg, strokeWidth = 3.dp)
+                Title(stringResource(R.string.loading), fg, Modifier.weight(1f))
+            }
+            state.status == Status.STOPPING -> Title(stringResource(R.string.stopping), fg, Modifier.weight(1f))
+            state.status == Status.RUNNING -> {
+                PulsingDot()
+                Title(stringResource(R.string.status_listening), fg)
+                Text(time, color = fg, fontSize = 24.sp)
+                LevelMeter(state.level)
+                Spacer(Modifier.weight(1f))
+            }
+            else -> {
+                Icon(painterResource(R.drawable.ic_mic), null, tint = fg, modifier = Modifier.size(28.dp))
+                Title(stringResource(R.string.tap_anywhere), fg, Modifier.weight(1f))
+            }
+        }
+        // Right: how to stop, or why it stopped.
+        val (note, noteColor) = when {
+            lagging -> stringResource(R.string.lag_warning, state.lagMs / 1000f) to AMBER
+            state.status == Status.RUNNING && holdHint -> stringResource(R.string.hold_to_stop_hint) to AMBER
+            state.status == Status.RUNNING -> stringResource(R.string.hold_to_stop) to fg.copy(alpha = 0.85f)
+            state.status == Status.ERROR -> stringResource(R.string.tap_to_retry) to fg
+            state.status == Status.IDLE && state.autoStopped -> stringResource(R.string.auto_stopped, autoStopSec) to AMBER
+            state.status == Status.IDLE && state.elapsedSec > 0 -> stringResource(R.string.stopped_after, time) to fg.copy(alpha = 0.7f)
+            else -> null to fg
+        }
+        note?.let {
+            Text(it, color = noteColor, fontSize = if (holdHint) 22.sp else 19.sp,
+                fontWeight = if (holdHint) FontWeight.Bold else FontWeight.Normal,
+                textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 420.dp))
+        }
+    }
+}
+
+@Composable
+private fun Title(text: String, color: Color, modifier: Modifier = Modifier) =
+    Text(text, color = color, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = modifier)
+
+@Composable
+private fun PulsingDot() {
+    val t = rememberInfiniteTransition(label = "pulse")
+    val a by t.animateFloat(1f, 0.25f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "a")
+    Box(Modifier.size(16.dp).alpha(a).background(Color(0xFFFF5252), CircleShape))
+}
+
+/** Five bars that light up with loudness, so you can see the mic is hearing something. */
+@Composable
+private fun LevelMeter(level: Float) {
+    val shown by animateFloatAsState(level, tween(120), label = "level")
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+        for (i in 0 until 5) {
+            val on = shown > 0.25f + i * 0.13f
+            Box(Modifier.width(7.dp).height((10 + i * 5).dp)
+                .background(if (on) Color.White else Color.White.copy(alpha = 0.25f), RoundedCornerShape(2.dp)))
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Toolbar(
-    app: App, state: CaptionState, onStartStop: () -> Unit,
-    onHistory: () -> Unit, onSettings: () -> Unit, permissionDenied: Boolean,
-) {
+private fun Toolbar(app: App, state: CaptionState, onHistory: () -> Unit, onSettings: () -> Unit) {
     val settings = app.settings
-    val colors = captionColors(settings.theme)
     val running = state.status == Status.RUNNING || state.status == Status.LOADING
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
-        // FlowRow wraps onto a second line in portrait.
+        // FlowRow wraps onto a second line on narrow screens.
         FlowRow(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(
-                onClick = onStartStop,
-                enabled = state.status != Status.STOPPING,
-                colors = ButtonDefaults.buttonColors(containerColor = if (running) RED else GREEN, contentColor = Color.White),
-                contentPadding = PaddingValues(horizontal = 28.dp),
-                modifier = Modifier.height(80.dp).widthIn(min = 220.dp).align(Alignment.CenterVertically),
-            ) {
-                when (state.status) {
-                    Status.RUNNING -> { Box(Modifier.size(26.dp).background(Color.White, RoundedCornerShape(4.dp))); Spacer(Modifier.width(14.dp)) }
-                    Status.IDLE, Status.ERROR -> { Icon(Icons.Filled.PlayArrow, null, Modifier.size(44.dp)); Spacer(Modifier.width(6.dp)) }
-                    else -> Unit
-                }
-                Text(
-                    when (state.status) {
-                        Status.LOADING -> stringResource(R.string.loading)
-                        Status.STOPPING -> stringResource(R.string.stopping)
-                        Status.RUNNING -> stringResource(R.string.stop)
-                        else -> stringResource(R.string.start)
-                    },
-                    fontSize = 30.sp, fontWeight = FontWeight.Bold,
-                )
-            }
-            if (state.status == Status.RUNNING || state.elapsedSec > 0) {
-                Text("%d:%02d".format(state.elapsedSec / 60, state.elapsedSec % 60), fontSize = 22.sp, color = colors.text,
-                    modifier = Modifier.align(Alignment.CenterVertically))
-            }
             Box(Modifier.align(Alignment.CenterVertically)) { MicPicker(app, enabled = !running) }
-            val notice: Pair<String, Color>? = when {
-                state.lagMs > 1500 -> stringResource(R.string.lag_warning, state.lagMs / 1000f) to Color(0xFFFFA000)
-                state.status == Status.ERROR && state.error != null -> stringResource(R.string.error, state.error) to Color(0xFFFF5252)
-                permissionDenied -> stringResource(R.string.mic_permission) to Color(0xFFFF5252)
-                state.autoStopped && state.status == Status.IDLE -> stringResource(R.string.auto_stopped, settings.autoStopSec) to Color(0xFFFFA000)
-                else -> null
-            }
-            notice?.let { (msg, c) ->
-                Text(msg, color = c, fontSize = 17.sp, maxLines = 2, modifier = Modifier.align(Alignment.CenterVertically).widthIn(max = 360.dp))
-            }
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.align(Alignment.CenterVertically)) {
@@ -215,12 +282,6 @@ private fun CaptionPane(state: CaptionState, fontSp: Float, font: FontFamily?, c
         }
         Text(text, fontSize = fontSp.sp, lineHeight = (fontSp * 1.45f).sp, fontFamily = font,
             modifier = Modifier.fillMaxSize().verticalScroll(scroll))
-        if (idle) {
-            Text(
-                stringResource(R.string.tap_to_restart), color = colors.partial, fontSize = 18.sp,
-                modifier = Modifier.align(Alignment.BottomCenter).background(colors.background.copy(alpha = 0.85f)).padding(8.dp),
-            )
-        }
     }
 }
 
@@ -234,6 +295,6 @@ private fun EmptyState(colors: CaptionColors) {
         Spacer(Modifier.height(28.dp))
         Text(stringResource(R.string.tap_anywhere), color = colors.text, fontSize = 36.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.hint_idle), color = colors.partial, fontSize = 22.sp, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.hint_idle_hold), color = colors.partial, fontSize = 22.sp, textAlign = TextAlign.Center)
     }
 }

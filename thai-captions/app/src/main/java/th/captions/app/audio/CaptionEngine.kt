@@ -33,6 +33,8 @@ data class CaptionState(
     val error: String? = null,
     /** True when the last session ended by itself after the silence timeout. */
     val autoStopped: Boolean = false,
+    /** Mic loudness for the level meter, 0 (≤ -60 dBFS) to 1 (0 dBFS). */
+    val level: Float = 0f,
 )
 
 /**
@@ -88,13 +90,21 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
 
             val queue = LinkedBlockingQueue<FloatArray>()
             val r = rec
+            val level = java.util.concurrent.atomic.AtomicInteger(0)
             val capture = Thread({
                 val buf = ShortArray(PIECE)
                 r.startRecording()
                 while (running.get()) {
                     var got = 0
                     while (got < PIECE && running.get()) { val n = r.read(buf, got, PIECE - got); if (n <= 0) break; got += n }
-                    if (got > 0) queue.put(FloatArray(got) { buf[it] / 32768f })
+                    if (got > 0) {
+                        val piece = FloatArray(got) { buf[it] / 32768f }
+                        var sum = 0.0
+                        for (x in piece) sum += x * x
+                        val db = 10 * Math.log10(sum / got + 1e-10)
+                        level.set(((db + 60) / 60).coerceIn(0.0, 1.0).times(1000).toInt())
+                        queue.put(piece)
+                    }
                 }
                 r.stop()
             }, "capture").apply { start() }
@@ -121,13 +131,14 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
                     final = cap.final, partial = cap.partial,
                     elapsedSec = ((SystemClock.elapsedRealtime() - t0) / 1000).toInt(),
                     lagMs = queue.size * PIECE * 1000 / SR,
+                    level = level.get() / 1000f,
                 )
             }
             capture.join()
             val text = engine.finish()
             val dur = ((SystemClock.elapsedRealtime() - t0) / 1000).toInt()
             history.save(startedAt, dur, text)
-            _state.value = _state.value.copy(status = Status.IDLE, final = text, partial = "", lagMs = 0, elapsedSec = dur, autoStopped = autoStopped)
+            _state.value = _state.value.copy(status = Status.IDLE, final = text, partial = "", lagMs = 0, level = 0f, elapsedSec = dur, autoStopped = autoStopped)
         } catch (t: Throwable) {
             Log.e("Captions", "engine failed", t)
             _state.value = _state.value.copy(status = Status.ERROR, error = t.message ?: t.javaClass.simpleName)

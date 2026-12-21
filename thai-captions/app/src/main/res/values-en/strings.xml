@@ -79,4 +79,10 @@ Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR by SCB 10X (CC-BY-SA-4.0) ·
     <string name="font_import">Choose font file…</string>
     <string name="font_import_failed">That file isn’t a usable font. Try a .ttf or .otf file.</string>
     <string name="font_preview">สวัสดีครับ วันนี้อากาศดี 123</string>
+    <string name="status_listening">Listening</string>
+    <string name="hold_to_stop">Press and hold to stop</string>
+    <string name="hold_to_stop_hint">Press and hold anywhere to stop</string>
+    <string name="stopped_after">Stopped · %1$s</string>
+    <string name="tap_to_retry">Tap to try again</string>
+    <string name="hint_idle_hold">Point the tablet or mic at the speaker · press and hold to stop</string>
 </resources>

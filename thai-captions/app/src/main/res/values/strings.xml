@@ -79,4 +79,10 @@
     <string name="font_import">เลือกไฟล์ฟอนต์…</string>
     <string name="font_import_failed">เปิดไฟล์นี้เป็นฟอนต์ไม่ได้ ลองไฟล์ .ttf หรือ .otf</string>
     <string name="font_preview">สวัสดีครับ วันนี้อากาศดี 123</string>
+    <string name="status_listening">กำลังฟัง</string>
+    <string name="hold_to_stop">กดค้างเพื่อหยุด</string>
+    <string name="hold_to_stop_hint">กดค้างที่ใดก็ได้เพื่อหยุด</string>
+    <string name="stopped_after">หยุดแล้ว · %1$s</string>
+    <string name="tap_to_retry">แตะเพื่อลองใหม่</string>
+    <string name="hint_idle_hold">หันแท็บเล็ตหรือไมค์ไปทางผู้พูด · กดค้างเพื่อหยุด</string>
 </resources>
