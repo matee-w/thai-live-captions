@@ -33,7 +33,8 @@ adb push ../asr-bench/models/typhoon /sdcard/Android/data/th.captions.app/files/
 | Android noise suppression toggle (off by default) for A/B testing | Settings |
 | Model setup: imported from adb or downloaded once, sizes checked | `data/ModelManager.kt` |
 | Two models: **Paxa int8** (default) or **Typhoon int8** (re-decodes every 1.04 s), chosen in Settings | `asr/Recognizer.kt`, `asr/TyphoonAsr.kt` |
-| Big Start button, a large round Start in the empty screen, and tap-anywhere-to-start; optional auto-start when the app opens | `ui/CaptionScreen.kt`, `MainActivity.kt` |
+| Big Start button and tap-anywhere-to-start (the empty screen is a prompt, not a second button); optional auto-start when the app opens | `ui/CaptionScreen.kt`, `MainActivity.kt` |
+| Caption font: system, Sarabun, Noto Sans Thai Looped, Kanit, Prompt (bundled, SIL OFL 1.1), or import your own .ttf/.otf | `ui/Fonts.kt`, `data/FontStore.kt`, `res/font/`, `assets/licenses/` |
 | Auto-stop when no new words appear for 5/10/20/30 s (default 10; can be turned off) | `audio/CaptionEngine.kt` |
 | Portrait and landscape; rotation follows the tablet's own setting, or is locked to landscape or portrait | `ui/AppRoot.kt` |
 | Default text size 60 | `data/Settings.kt` |

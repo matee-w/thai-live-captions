@@ -53,7 +53,7 @@ fun AppRoot(app: App, onLanguageChanged: () -> Unit) {
                 Screen.Captions -> CaptionScreen(app, onHistory = { screen = Screen.History }, onSettings = { screen = Screen.Settings })
                 Screen.History -> HistoryScreen(app.history, onOpen = { screen = Screen.HistoryDetail(it) }, onBack = { screen = Screen.Captions })
                 is Screen.HistoryDetail -> HistoryDetailScreen(app, s.session, onBack = { screen = Screen.History })
-                Screen.Settings -> SettingsScreen(settings, app.models, onBack = { screen = Screen.Captions }, onLanguageChanged = onLanguageChanged)
+                Screen.Settings -> SettingsScreen(settings, app.models, app.fonts, onBack = { screen = Screen.Captions }, onLanguageChanged = onLanguageChanged)
             }
         }
     }

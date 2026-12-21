@@ -5,7 +5,7 @@
     <string name="stop">หยุด</string>
     <string name="loading">กำลังโหลด…</string>
     <string name="stopping">กำลังหยุด…</string>
-    <string name="hint_idle">แตะ “เริ่ม” หรือแตะที่ใดก็ได้บนจอ แล้วหันแท็บเล็ตไปทางผู้พูด</string>
+    <string name="hint_idle">หันแท็บเล็ตหรือไมค์ไปทางผู้พูด</string>
     <string name="hint_listening">กำลังฟัง…</string>
     <string name="lag_warning">ช้ากว่าเสียงพูด %1$.1f วินาที</string>
     <string name="mic">ไมโครโฟน</string>
@@ -33,7 +33,7 @@
     <string name="about">เกี่ยวกับ</string>
     <string name="about_text">รู้จำเสียงภาษาไทยบนเครื่องทั้งหมด ไม่ส่งข้อมูลออกนอกเครื่อง และไม่บันทึกเสียง
 
-โมเดล: Paxa PoopeyASR โดย Paxa Labs และ Typhoon ASR โดย SCB 10X (CC-BY-SA-4.0) · แปลงเป็น ONNX โดย PyThaiNLP</string>
+โมเดล: Paxa PoopeyASR โดย Paxa Labs และ Typhoon ASR โดย SCB 10X (CC-BY-SA-4.0) · แปลงเป็น ONNX โดย PyThaiNLP · ฟอนต์ Sarabun, Noto Sans Thai Looped, Kanit, Prompt (SIL OFL 1.1)</string>
     <string name="history_empty">ยังไม่มีบันทึก</string>
     <string name="share">แชร์</string>
     <string name="save_txt">บันทึกเป็น .txt</string>
@@ -68,4 +68,15 @@
     <string name="orientation_auto">อัตโนมัติ</string>
     <string name="orientation_landscape">ล็อกแนวนอน</string>
     <string name="orientation_portrait">ล็อกแนวตั้ง</string>
+    <string name="tap_anywhere">แตะที่ใดก็ได้เพื่อเริ่ม</string>
+    <string name="caption_font">แบบอักษรคำบรรยาย</string>
+    <string name="caption_font_desc">แบบมีหัว (Noto) อ่านง่ายสำหรับผู้ที่คุ้นกับตัวพิมพ์แบบดั้งเดิม</string>
+    <string name="font_system">ค่าเริ่มต้นของระบบ</string>
+    <string name="font_sarabun">สารบรรณ</string>
+    <string name="font_noto_looped">Noto แบบมีหัว</string>
+    <string name="font_kanit">Kanit</string>
+    <string name="font_prompt">Prompt</string>
+    <string name="font_import">เลือกไฟล์ฟอนต์…</string>
+    <string name="font_import_failed">เปิดไฟล์นี้เป็นฟอนต์ไม่ได้ ลองไฟล์ .ttf หรือ .otf</string>
+    <string name="font_preview">สวัสดีครับ วันนี้อากาศดี 123</string>
 </resources>

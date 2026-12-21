@@ -8,6 +8,9 @@ import th.captions.app.asr.ModelId
 
 enum class CaptionTheme { DARK, HIGH_CONTRAST, LIGHT }
 
+/** Typeface for caption text. SYSTEM is the tablet's own Thai font; CUSTOM is a file the user imported. */
+enum class CaptionFont { SYSTEM, SARABUN, NOTO_LOOPED, KANIT, PROMPT, CUSTOM }
+
 /** AUTO follows the tablet's own rotation lock. */
 enum class Orientation { AUTO, LANDSCAPE, PORTRAIT }
 
@@ -29,6 +32,10 @@ class Settings(ctx: Context) {
     var autoStopSec by mutableStateOf(prefs.getInt("autoStopSec", 10)); private set
     var orientation by mutableStateOf(enumPref("orientation", Orientation.AUTO)); private set
     var autoStart by mutableStateOf(prefs.getBoolean("autoStart", false)); private set
+    var captionFont by mutableStateOf(enumPref("captionFont", CaptionFont.SYSTEM)); private set
+    var customFontName by mutableStateOf(prefs.getString("customFontName", null)); private set
+    /** Bumped on every import so the screen reloads the file even if the name is the same. */
+    var customFontVersion by mutableStateOf(prefs.getInt("customFontVersion", 0)); private set
 
     fun updateFont(v: Float) { fontSp = v.coerceIn(24f, 120f); prefs.edit().putFloat("fontSp", fontSp).apply() }
     fun updateTheme(v: CaptionTheme) { theme = v; prefs.edit().putString("theme", v.name).apply() }
@@ -41,6 +48,11 @@ class Settings(ctx: Context) {
     fun updateAutoStop(v: Int) { autoStopSec = v; prefs.edit().putInt("autoStopSec", v).apply() }
     fun updateOrientation(v: Orientation) { orientation = v; prefs.edit().putString("orientation", v.name).apply() }
     fun updateAutoStart(v: Boolean) { autoStart = v; prefs.edit().putBoolean("autoStart", v).apply() }
+    fun updateCaptionFont(v: CaptionFont) { captionFont = v; prefs.edit().putString("captionFont", v.name).apply() }
+    fun customFontImported(name: String) {
+        customFontName = name; customFontVersion += 1; captionFont = CaptionFont.CUSTOM
+        prefs.edit().putString("customFontName", name).putInt("customFontVersion", customFontVersion).putString("captionFont", CaptionFont.CUSTOM.name).apply()
+    }
 
     companion object {
         const val DEFAULT_FONT = 60f

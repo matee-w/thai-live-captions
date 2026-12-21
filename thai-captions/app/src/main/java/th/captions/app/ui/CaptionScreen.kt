@@ -6,10 +6,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -24,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -67,18 +68,20 @@ fun CaptionScreen(app: App, onHistory: () -> Unit, onSettings: () -> Unit) {
         }
     }
 
+    val font = rememberCaptionFont(settings, app.fonts)
+    val startLabel = stringResource(R.string.start)
     val toolbar: @Composable () -> Unit = { Toolbar(app, state, onStartStop, onHistory, onSettings, permissionDenied) }
-    // While idle, a tap anywhere on the captions starts a new session.
-    val tapToStart = if (idle) Modifier.clickable(remember { MutableInteractionSource() }, indication = null) { start() } else Modifier
+    // While idle the whole caption area is the start target (with ripple and a TalkBack label).
+    val tapToStart = if (idle) Modifier.clickable(onClickLabel = startLabel, role = Role.Button) { start() } else Modifier
 
     Column(Modifier.fillMaxSize().background(colors.background)) {
         if (settings.split) {
-            CaptionPane(state, settings.fontSp, colors, Modifier.weight(1f).fillMaxWidth().rotate(180f).then(tapToStart), onStart = start)
+            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().rotate(180f).then(tapToStart))
             toolbar()
-            CaptionPane(state, settings.fontSp, colors, Modifier.weight(1f).fillMaxWidth().then(tapToStart), onStart = start)
+            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().then(tapToStart))
         } else {
             toolbar()
-            CaptionPane(state, settings.fontSp, colors, Modifier.weight(1f).fillMaxWidth().then(tapToStart), onStart = start)
+            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().then(tapToStart))
         }
     }
 }
@@ -169,7 +172,9 @@ private fun MicPicker(app: App, enabled: Boolean) {
     val current = devices.firstOrNull { it.id == settings.inputId }
     Box {
         OutlinedButton(onClick = { devices = AudioInputs.list(ctx); open = true }, enabled = enabled) {
-            Text("🎤 " + label(current?.kind), fontSize = 16.sp)
+            Icon(painterResource(R.drawable.ic_mic), null, Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label(current?.kind), fontSize = 16.sp)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text(label(null)) }, onClick = { settings.updateInput(-1); open = false })
@@ -186,7 +191,7 @@ private fun MicPicker(app: App, enabled: Boolean) {
 }
 
 @Composable
-private fun CaptionPane(state: CaptionState, fontSp: Float, colors: CaptionColors, modifier: Modifier, onStart: () -> Unit) {
+private fun CaptionPane(state: CaptionState, fontSp: Float, font: FontFamily?, colors: CaptionColors, modifier: Modifier) {
     val scroll = rememberScrollState()
     LaunchedEffect(scroll) { snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(it) } }
     val empty = state.final.isEmpty() && state.partial.isEmpty()
@@ -194,16 +199,7 @@ private fun CaptionPane(state: CaptionState, fontSp: Float, colors: CaptionColor
 
     Box(modifier.background(colors.background).padding(horizontal = 32.dp, vertical = 16.dp)) {
         if (empty && idle) {
-            // Nothing on screen yet: one big round start button in the middle.
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Button(
-                    onClick = onStart, shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = GREEN, contentColor = Color.White),
-                    modifier = Modifier.size(200.dp),
-                ) { Text(stringResource(R.string.start), fontSize = 44.sp, fontWeight = FontWeight.Bold) }
-                Spacer(Modifier.height(20.dp))
-                Text(stringResource(R.string.hint_idle), color = colors.partial, fontSize = 24.sp, textAlign = TextAlign.Center)
-            }
+            EmptyState(colors)
             return@Box
         }
         val text = buildAnnotatedString {
@@ -213,15 +209,31 @@ private fun CaptionPane(state: CaptionState, fontSp: Float, colors: CaptionColor
                 }
             } else {
                 withStyle(SpanStyle(color = colors.text)) { append(state.final) }
-                withStyle(SpanStyle(color = colors.partial, fontStyle = FontStyle.Italic)) { append(state.partial) }
+                // Thai has no true italic, so words still being recognised are shown dimmer, not slanted.
+                withStyle(SpanStyle(color = colors.partial)) { append(state.partial) }
             }
         }
-        Text(text, fontSize = fontSp.sp, lineHeight = (fontSp * 1.45f).sp, modifier = Modifier.fillMaxSize().verticalScroll(scroll))
+        Text(text, fontSize = fontSp.sp, lineHeight = (fontSp * 1.45f).sp, fontFamily = font,
+            modifier = Modifier.fillMaxSize().verticalScroll(scroll))
         if (idle) {
             Text(
                 stringResource(R.string.tap_to_restart), color = colors.partial, fontSize = 18.sp,
                 modifier = Modifier.align(Alignment.BottomCenter).background(colors.background.copy(alpha = 0.85f)).padding(8.dp),
             )
         }
+    }
+}
+
+/** What an idle, empty screen shows: the whole area is tappable, so this is a prompt, not another button. */
+@Composable
+private fun EmptyState(colors: CaptionColors) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(112.dp).background(colors.accent.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_mic), null, tint = colors.accent, modifier = Modifier.size(56.dp))
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(stringResource(R.string.tap_anywhere), color = colors.text, fontSize = 36.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.hint_idle), color = colors.partial, fontSize = 22.sp, textAlign = TextAlign.Center)
     }
 }

@@ -1,5 +1,8 @@
 package th.captions.app.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -7,19 +10,31 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import th.captions.app.R
 import th.captions.app.asr.ModelId
+import th.captions.app.data.CaptionFont
 import th.captions.app.data.CaptionTheme
+import th.captions.app.data.FontStore
 import th.captions.app.data.ModelManager
 import th.captions.app.data.Orientation
 import th.captions.app.data.Settings
 
 @Composable
-fun SettingsScreen(settings: Settings, models: ModelManager, onBack: () -> Unit, onLanguageChanged: () -> Unit) {
+fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, onBack: () -> Unit, onLanguageChanged: () -> Unit) {
     val fg = MaterialTheme.colorScheme.onBackground
+    val ctx = LocalContext.current
+    val captionFont = rememberCaptionFont(settings, fonts)
+    val importFailed = stringResource(R.string.font_import_failed)
+    val pickFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val name = fonts.import(uri)
+            if (name != null) settings.customFontImported(name) else Toast.makeText(ctx, importFailed, Toast.LENGTH_LONG).show()
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Surface(tonalElevation = 2.dp) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -52,12 +67,27 @@ fun SettingsScreen(settings: Settings, models: ModelManager, onBack: () -> Unit,
                     Orientation.PORTRAIT to stringResource(R.string.orientation_portrait),
                 ), settings.orientation) { settings.updateOrientation(it) }
             }
+            Section(stringResource(R.string.caption_font), stringResource(R.string.caption_font_desc)) {
+                val options = buildList {
+                    add(CaptionFont.SYSTEM to stringResource(R.string.font_system))
+                    add(CaptionFont.SARABUN to stringResource(R.string.font_sarabun))
+                    add(CaptionFont.NOTO_LOOPED to stringResource(R.string.font_noto_looped))
+                    add(CaptionFont.KANIT to stringResource(R.string.font_kanit))
+                    add(CaptionFont.PROMPT to stringResource(R.string.font_prompt))
+                    if (fonts.exists()) add(CaptionFont.CUSTOM to (settings.customFontName ?: "font"))
+                }
+                Choice(options, settings.captionFont) { settings.updateCaptionFont(it) }
+                OutlinedButton(onClick = { pickFont.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream")) }) {
+                    Text(stringResource(R.string.font_import), fontSize = 18.sp)
+                }
+            }
             Section(stringResource(R.string.font_size)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Slider(value = settings.fontSp, onValueChange = { settings.updateFont(it) }, valueRange = 24f..120f, modifier = Modifier.weight(1f))
                     Text("${settings.fontSp.toInt()}", fontSize = 18.sp, color = fg, modifier = Modifier.padding(start = 16.dp))
                 }
-                Text("กขค ABC", fontSize = settings.fontSp.sp, color = fg)
+                // Live preview in the chosen font and size.
+                Text(stringResource(R.string.font_preview), fontSize = settings.fontSp.sp, lineHeight = (settings.fontSp * 1.45f).sp, fontFamily = captionFont, color = fg)
             }
             Section(stringResource(R.string.theme)) {
                 Choice(listOf(

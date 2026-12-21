@@ -1,0 +1,7 @@
+Bundled caption fonts, all under the SIL Open Font License 1.1 (OFL.txt):
+- Sarabun        Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun)
+- Noto Sans Thai Looped  Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai)
+- Kanit          Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit)
+- Prompt         Copyright (c) 2015, Cadson Demak (https://github.com/cadsondemak/prompt)
+Files taken unmodified from https://github.com/google/fonts (ofl/), except Noto Sans Thai Looped
+Regular, which is the static file from https://github.com/notofonts/notofonts.github.io.

@@ -5,7 +5,7 @@
     <string name="stop">Stop</string>
     <string name="loading">Loading…</string>
     <string name="stopping">Stopping…</string>
-    <string name="hint_idle">Tap “Start” or anywhere on the screen, then point the tablet at the speaker</string>
+    <string name="hint_idle">Point the tablet or mic at the speaker</string>
     <string name="hint_listening">Listening…</string>
     <string name="lag_warning">Running %1$.1f s behind</string>
     <string name="mic">Microphone</string>
@@ -33,7 +33,7 @@
     <string name="about">About</string>
     <string name="about_text">All Thai speech recognition runs on this device. Nothing is sent anywhere and no audio is saved.
 
-Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR by SCB 10X (CC-BY-SA-4.0) · ONNX exports by PyThaiNLP</string>
+Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR by SCB 10X (CC-BY-SA-4.0) · ONNX exports by PyThaiNLP · Fonts: Sarabun, Noto Sans Thai Looped, Kanit, Prompt (SIL OFL 1.1)</string>
     <string name="history_empty">No saved captions yet</string>
     <string name="share">Share</string>
     <string name="save_txt">Save as .txt</string>
@@ -68,4 +68,15 @@ Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR by SCB 10X (CC-BY-SA-4.0) ·
     <string name="orientation_auto">Auto</string>
     <string name="orientation_landscape">Lock landscape</string>
     <string name="orientation_portrait">Lock portrait</string>
+    <string name="tap_anywhere">Tap anywhere to start</string>
+    <string name="caption_font">Caption font</string>
+    <string name="caption_font_desc">The looped Noto font is easier for readers used to traditional Thai print</string>
+    <string name="font_system">System default</string>
+    <string name="font_sarabun">Sarabun</string>
+    <string name="font_noto_looped">Noto Looped</string>
+    <string name="font_kanit">Kanit</string>
+    <string name="font_prompt">Prompt</string>
+    <string name="font_import">Choose font file…</string>
+    <string name="font_import_failed">That file isn’t a usable font. Try a .ttf or .otf file.</string>
+    <string name="font_preview">สวัสดีครับ วันนี้อากาศดี 123</string>
 </resources>
