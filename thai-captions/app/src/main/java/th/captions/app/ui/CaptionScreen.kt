@@ -241,7 +241,7 @@ private fun MicPicker(app: App, enabled: Boolean) {
         OutlinedButton(onClick = { devices = AudioInputs.list(ctx); open = true }, enabled = enabled) {
             Icon(painterResource(R.drawable.ic_mic), null, Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label(current?.kind), fontSize = 16.sp)
+            Text(label(current?.kind ?: InputKind.BUILTIN), fontSize = 16.sp)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text(label(null)) }, onClick = { settings.updateInput(-1); open = false })
