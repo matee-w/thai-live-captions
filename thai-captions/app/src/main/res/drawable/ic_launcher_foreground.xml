@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Speech bubble with caption lines; the short green line is the live (provisional) text. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- bubble with tail -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M33,31 h42 a8,8 0 0 1 8,8 v24 a8,8 0 0 1 -8,8 h-27 l-12,10 v-10 h-3 a8,8 0 0 1 -8,-8 v-24 a8,8 0 0 1 8,-8 z" />
+    <!-- caption lines -->
+    <path android:strokeColor="#FF0D3C8C" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M35,42 H73 M35,51 H67" />
+    <path android:strokeColor="#FF2E9E44" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M35,60 H53" />
+</vector>

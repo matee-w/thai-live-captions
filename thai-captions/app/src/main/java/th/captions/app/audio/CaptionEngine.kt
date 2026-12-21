@@ -1,0 +1,169 @@
+package th.captions.app.audio
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.media.audiofx.NoiseSuppressor
+import android.os.Build
+import android.os.SystemClock
+import android.util.Log
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import th.captions.app.asr.ModelId
+import th.captions.app.asr.Recognizer
+import th.captions.app.data.History
+import java.io.File
+import java.util.Date
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+enum class Status { IDLE, LOADING, RUNNING, STOPPING, ERROR }
+
+data class CaptionState(
+    val status: Status = Status.IDLE,
+    val final: String = "",
+    val partial: String = "",
+    val elapsedSec: Int = 0,
+    val lagMs: Int = 0,
+    val error: String? = null,
+    /** True when the last session ended by itself after the silence timeout. */
+    val autoStopped: Boolean = false,
+)
+
+/**
+ * Mic → Paxa streaming → captions. Capture and recognition run on two threads joined by a queue,
+ * so a slow step never drops audio; the queue length is shown as lag.
+ */
+class CaptionEngine(private val ctx: Context, private val modelsDir: File, private val history: History) {
+    private val _state = MutableStateFlow(CaptionState())
+    val state: StateFlow<CaptionState> = _state
+
+    private var asr: Recognizer? = null
+    private var asrKey: Pair<ModelId, Int>? = null
+    private val running = AtomicBoolean(false)
+    private var worker: Thread? = null
+
+    fun start(model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int) {
+        if (worker?.isAlive == true) return
+        running.set(true)
+        _state.value = CaptionState(status = Status.LOADING)
+        worker = Thread({ run(model, inputId, noiseSuppression, threads, autoStopSec) }, "captions").apply { start() }
+    }
+
+    fun stop() {
+        if (running.compareAndSet(true, false)) _state.value = _state.value.copy(status = Status.STOPPING)
+    }
+
+    fun clear() { if (worker?.isAlive != true) _state.value = CaptionState() }
+
+    @SuppressLint("MissingPermission")
+    private fun run(model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int) {
+        val am = ctx.getSystemService(AudioManager::class.java)
+        var rec: AudioRecord? = null
+        var ns: NoiseSuppressor? = null
+        var bt = false
+        val startedAt = Date()
+        try {
+            val key = model to threads
+            val engine = asr?.takeIf { asrKey == key } ?: run {
+                asr?.close(); asr = null
+                model.create(modelsDir, threads).also { asr = it; asrKey = key }
+            }
+            engine.reset()
+
+            val device = if (inputId >= 0) AudioInputs.find(ctx, inputId) else null
+            if (device?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) { bt = true; startBluetooth(am, device) }
+
+            val minBuf = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SR, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, SR))
+            check(rec.state == AudioRecord.STATE_INITIALIZED) { "Microphone could not be opened" }
+            device?.let { rec.preferredDevice = it }
+            if (noiseSuppression && NoiseSuppressor.isAvailable()) ns = NoiseSuppressor.create(rec.audioSessionId)?.apply { enabled = true }
+
+            val queue = LinkedBlockingQueue<FloatArray>()
+            val r = rec
+            val capture = Thread({
+                val buf = ShortArray(PIECE)
+                r.startRecording()
+                while (running.get()) {
+                    var got = 0
+                    while (got < PIECE && running.get()) { val n = r.read(buf, got, PIECE - got); if (n <= 0) break; got += n }
+                    if (got > 0) queue.put(FloatArray(got) { buf[it] / 32768f })
+                }
+                r.stop()
+            }, "capture").apply { start() }
+
+            val t0 = SystemClock.elapsedRealtime()
+            _state.value = CaptionState(status = Status.RUNNING)
+            // Silence = no change in the recognised text, counted in audio time. Background noise
+            // in a café is never quiet, so the text is a better signal than loudness.
+            val autoStopSamples = autoStopSec.toLong() * SR
+            var sinceChange = 0L
+            var lastText = ""
+            var autoStopped = false
+            while (running.get() || queue.isNotEmpty()) {
+                val piece = queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
+                val cap = engine.accept(piece)
+                val now = cap.final + cap.partial
+                if (now != lastText) { lastText = now; sinceChange = 0 } else sinceChange += piece.size
+                if (autoStopSamples > 0 && sinceChange >= autoStopSamples && running.get()) {
+                    autoStopped = true
+                    running.set(false)
+                }
+                val st = _state.value
+                _state.value = st.copy(
+                    final = cap.final, partial = cap.partial,
+                    elapsedSec = ((SystemClock.elapsedRealtime() - t0) / 1000).toInt(),
+                    lagMs = queue.size * PIECE * 1000 / SR,
+                )
+            }
+            capture.join()
+            val text = engine.finish()
+            val dur = ((SystemClock.elapsedRealtime() - t0) / 1000).toInt()
+            history.save(startedAt, dur, text)
+            _state.value = _state.value.copy(status = Status.IDLE, final = text, partial = "", lagMs = 0, elapsedSec = dur, autoStopped = autoStopped)
+        } catch (t: Throwable) {
+            Log.e("Captions", "engine failed", t)
+            _state.value = _state.value.copy(status = Status.ERROR, error = t.message ?: t.javaClass.simpleName)
+        } finally {
+            running.set(false)
+            ns?.release()
+            rec?.release()
+            if (bt) stopBluetooth(am)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun startBluetooth(am: AudioManager, device: AudioDeviceInfo) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            am.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+                ?.let { am.setCommunicationDevice(it) }
+        } else {
+            am.mode = AudioManager.MODE_IN_COMMUNICATION
+            am.startBluetoothSco(); am.isBluetoothScoOn = true
+            // SCO takes a moment to connect.
+            val until = SystemClock.elapsedRealtime() + 3000
+            while (!am.isBluetoothScoOn && SystemClock.elapsedRealtime() < until) Thread.sleep(100)
+            Thread.sleep(500)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun stopBluetooth(am: AudioManager) {
+        if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice()
+        else { am.isBluetoothScoOn = false; am.stopBluetoothSco(); am.mode = AudioManager.MODE_NORMAL }
+    }
+
+    fun release() { stop(); worker?.join(3000); asr?.close(); asr = null }
+
+    companion object {
+        const val SR = 16000
+        const val PIECE = 1600 // 100 ms
+    }
+}

@@ -1,0 +1,14 @@
+# Build output
+.gradle/
+build/
+*/build/
+*.apk
+*.aab
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Model files (downloaded from Hugging Face; ~128 MB, not ours to redistribute)
+asr-bench/models/
+*.onnx

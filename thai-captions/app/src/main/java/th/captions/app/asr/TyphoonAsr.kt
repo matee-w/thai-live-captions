@@ -1,0 +1,192 @@
+package th.captions.app.asr
+
+import ai.onnxruntime.OrtSession
+import org.json.JSONObject
+import java.io.File
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.sqrt
+
+/**
+ * Typhoon ASR Edge (FastConformer + TDT), PyThaiNLP ONNX export.
+ *
+ * That export has NO streaming caches, so this runs "re-decode" pseudo-streaming:
+ * every 1.04 s the whole current segment (up to [maxSegSec]) is re-encoded and re-decoded.
+ * When the segment hits the cap its text is committed and a new segment starts.
+ * This is a worst case for cost; a cache-aware export would be much cheaper.
+ *
+ * Files in [dir]: encoder.<precision>.onnx, decoder_joint.<precision>.onnx, tokenizer.model, (config.json)
+ */
+class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegSec: Double = 8.0) : Recognizer {
+    private val chunkSamples = 16640 // 1.04 s
+
+    private val enc = Ort.session(File(dir, "encoder.$precision.onnx"), threads)
+    private val dec = Ort.session(File(dir, "decoder_joint.$precision.onnx"), threads)
+    private val pieces = SentencePiece.load(File(dir, "tokenizer.model"))
+    private val blank = pieces.size
+    private val durations: IntArray = File(dir, "config.json").takeIf { it.exists() }
+        ?.let { JSONObject(it.readText()).optJSONArray("tdt_durations") }
+        ?.let { a -> IntArray(a.length()) { a.getInt(it) } } ?: intArrayOf(0, 1, 2, 3, 4)
+    private val stateShape1 = Ort.inputShape(dec, "input_states_1")
+    private val stateShape2 = Ort.inputShape(dec, "input_states_2")
+
+    private val fft = Dsp.Fft(NFFT)
+    private val fb = Dsp.melFilters(NFFT, NMEL, 16000, 8000.0)
+    private val window = FloatArray(NFFT).also { w ->
+        val off = (NFFT - WIN) / 2
+        for (i in 0 until WIN) w[off + i] = (0.5 - 0.5 * Math.cos(2.0 * Math.PI * i / (WIN - 1))).toFloat()
+    }
+
+    private val seg = FloatBuf()
+    private val committed = StringBuilder()
+    private var pending = 0
+    private var hyp = ""
+
+    override fun reset() { seg.clear(); committed.setLength(0); pending = 0; hyp = "" }
+
+    /** Re-decodes the segment every 1.04 s of new audio; the segment's text is shown as provisional until committed. */
+    override fun accept(samples: FloatArray): Caption {
+        seg.add(samples); pending += samples.size
+        if (pending >= chunkSamples) {
+            pending = 0
+            hyp = transcribe(seg.toArray())
+            if (seg.size >= maxSegSec * 16000) { commit(hyp); hyp = "" }
+        }
+        return Caption(committed.toString(), if (hyp.isEmpty() || committed.isEmpty()) hyp else " $hyp")
+    }
+
+    override fun finish(): String {
+        if (seg.size > 0) commit(transcribe(seg.toArray()))
+        hyp = ""; pending = 0
+        return committed.toString().trim()
+    }
+
+    private fun commit(hyp: String) {
+        if (hyp.isNotBlank()) { if (committed.isNotEmpty()) committed.append(' '); committed.append(hyp.trim()) }
+        seg.clear()
+    }
+
+    /** NeMo FilterbankFeatures: preemph 0.97, n_fft 512, win 400 (symmetric Hann), hop 160, 80 Slaney mels, ln(x+2^-24), per-feature norm. */
+    private fun features(audio: FloatArray): Pair<FloatArray, Int> {
+        val n = audio.size
+        val x = FloatArray(n) { if (it == 0) audio[0] else audio[it] - 0.97f * audio[it - 1] }
+        val pad = NFFT / 2
+        fun at(i: Int): Float {
+            var j = i - pad
+            if (j < 0) j = -j
+            if (j >= n) j = 2 * (n - 1) - j
+            return if (j in 0 until n) x[j] else 0f
+        }
+        val t = n / HOP + 1
+        val out = FloatArray(NMEL * t) // [80, T]
+        val frame = FloatArray(NFFT); val pow = FloatArray(fft.bins); val mel = FloatArray(NMEL)
+        for (f in 0 until t) {
+            for (j in 0 until NFFT) frame[j] = at(f * HOP + j) * window[j]
+            fft.power(frame, pow)
+            Dsp.applyMel(pow, fb, mel)
+            for (m in 0 until NMEL) out[m * t + f] = ln(mel[m] + GUARD)
+        }
+        for (m in 0 until NMEL) {
+            var mean = 0.0
+            for (f in 0 until t) mean += out[m * t + f]
+            mean /= t
+            var v = 0.0
+            for (f in 0 until t) { val d = out[m * t + f] - mean; v += d * d }
+            val std = sqrt(v / max(1, t - 1)) + 1e-5
+            for (f in 0 until t) out[m * t + f] = ((out[m * t + f] - mean) / std).toFloat()
+        }
+        return out to t
+    }
+
+    private fun transcribe(audio: FloatArray): String {
+        if (audio.size < HOP * 2) return ""
+        val (feat, t) = features(audio)
+        val encOut = Ort.run(enc, mapOf(
+            "audio_signal" to Ort.f32(feat, 1, NMEL.toLong(), t.toLong()),
+            "length" to Ort.i64(longArrayOf(t.toLong()), 1),
+        ))
+        val (e, eShape) = encOut[0]
+        val d = eShape[1].toInt()
+        val tt = eShape[2].toInt()
+        val valid = encOut.getOrNull(1)?.first?.firstOrNull()?.toInt()?.coerceAtMost(tt) ?: tt
+        return decodeTdt(e, d, tt, valid)
+    }
+
+    private fun decodeTdt(e: FloatArray, d: Int, tt: Int, valid: Int): String {
+        var s1 = FloatArray(stateShape1.fold(1L) { a, b -> a * b }.toInt())
+        var s2 = FloatArray(stateShape2.fold(1L) { a, b -> a * b }.toInt())
+        var lastTok = blank
+        val toks = ArrayList<Int>()
+        val frame = FloatArray(d)
+        var t = 0
+        while (t < valid) {
+            for (c in 0 until d) frame[c] = e[c * tt + t]
+            var symbols = 0
+            while (true) {
+                val out = Ort.run(dec, mapOf(
+                    "encoder_outputs" to Ort.f32(frame.copyOf(), 1, d.toLong(), 1),
+                    "targets" to Ort.i32(intArrayOf(lastTok), 1, 1),
+                    "target_length" to Ort.i32(intArrayOf(1), 1),
+                    "input_states_1" to Ort.f32(s1.copyOf(), *stateShape1),
+                    "input_states_2" to Ort.f32(s2.copyOf(), *stateShape2),
+                ))
+                val logits = out[0].first
+                var tok = 0; var bv = logits[0]
+                for (i in 1..blank) if (logits[i] > bv) { bv = logits[i]; tok = i }
+                var di = 0; var dv = logits[blank + 1]
+                for (i in 1 until durations.size) if (logits[blank + 1 + i] > dv) { dv = logits[blank + 1 + i]; di = i }
+                val dur = durations[di]
+                if (tok == blank) { t += max(dur, 1); break }
+                toks += tok; lastTok = tok
+                s1 = out[2].first; s2 = out[3].first
+                symbols++
+                if (dur > 0) { t += dur; break }
+                if (symbols >= 10) { t += 1; break }
+            }
+        }
+        return toks.joinToString("") { if (it < pieces.size) pieces[it] else "" }.replace('\u2581', ' ').trim()
+    }
+
+    override fun close() { enc.close(); dec.close() }
+
+    companion object {
+        const val NFFT = 512; const val WIN = 400; const val HOP = 160; const val NMEL = 80
+        private val GUARD = Math.pow(2.0, -24.0).toFloat()
+    }
+}
+
+/** Minimal reader for a SentencePiece .model (protobuf): returns the piece strings in id order. */
+object SentencePiece {
+    fun load(file: File): List<String> {
+        val b = file.readBytes()
+        val out = ArrayList<String>()
+        var p = 0
+        fun varint(): Long { var r = 0L; var sh = 0; while (true) { val x = b[p++].toInt(); r = r or ((x and 0x7f).toLong() shl sh); if (x and 0x80 == 0) return r; sh += 7 } }
+        while (p < b.size) {
+            val key = varint().toInt(); val field = key ushr 3; val wire = key and 7
+            when (wire) {
+                0 -> varint()
+                1 -> p += 8
+                5 -> p += 4
+                2 -> {
+                    val len = varint().toInt(); val end = p + len
+                    if (field == 1) {
+                        var piece = ""
+                        while (p < end) {
+                            val k2 = varint().toInt(); val f2 = k2 ushr 3; val w2 = k2 and 7
+                            when (w2) {
+                                0 -> varint(); 1 -> p += 8; 5 -> p += 4
+                                2 -> { val l2 = varint().toInt(); if (f2 == 1) piece = String(b, p, l2, Charsets.UTF_8); p += l2 }
+                                else -> error("bad wire type $w2")
+                            }
+                        }
+                        out += piece
+                    }
+                    p = end
+                }
+                else -> error("bad wire type $wire")
+            }
+        }
+        return out
+    }
+}

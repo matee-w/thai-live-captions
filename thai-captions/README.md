@@ -1,0 +1,44 @@
+# คำบรรยายสด · Thai Live Captions (v1)
+
+Offline live Thai captions for a deaf user, built for the Galaxy Tab S4. Speech recognition uses
+**Paxa PoopeyASR-50M int8** (streaming, 640 ms chunks) on ONNX Runtime. See `../DESIGN.md`.
+
+## Build and install
+
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+On first launch the app downloads the model (about 57 MB) from Hugging Face. After that it never uses the network.
+To skip the download, push the files with adb before first launch:
+
+```bash
+adb push ../asr-bench/models/paxa /sdcard/Android/data/th.captions.app/files/models/
+adb push ../asr-bench/models/typhoon /sdcard/Android/data/th.captions.app/files/models/
+```
+
+## What's in v1
+
+| Feature | Where |
+|---|---|
+| Streaming captions: final text in white, provisional syllables in grey italics | `asr/PaxaAsr.kt`, `ui/CaptionScreen.kt` |
+| Separate mic-capture and recognition threads, with a lag warning above 1.5 s | `audio/CaptionEngine.kt` |
+| Mic picker: built-in, wired, USB, Bluetooth | `audio/AudioInputs.kt` |
+| Split view: the top half is rotated 180° for the speaker across the table | `ui/CaptionScreen.kt` |
+| Text size (A−/A+ and slider), dark / high-contrast / light themes, screen kept on | `ui/SettingsScreen.kt` |
+| Transcripts saved on the device as text only; share or save as .txt; delete | `data/History.kt`, `ui/HistoryScreen.kt` |
+| Thai interface by default, English option | `res/values`, `res/values-en` |
+| Android noise suppression toggle (off by default) for A/B testing | Settings |
+| Model setup: imported from adb or downloaded once, sizes checked | `data/ModelManager.kt` |
+| Two models: **Paxa int8** (default) or **Typhoon int8** (re-decodes every 1.04 s), chosen in Settings | `asr/Recognizer.kt`, `asr/TyphoonAsr.kt` |
+| Big Start button, a large round Start in the empty screen, and tap-anywhere-to-start; optional auto-start when the app opens | `ui/CaptionScreen.kt`, `MainActivity.kt` |
+| Auto-stop when no new words appear for 5/10/20/30 s (default 10; can be turned off) | `audio/CaptionEngine.kt` |
+| Portrait and landscape; rotation follows the tablet's own setting, or is locked to landscape or portrait | `ui/AppRoot.kt` |
+| Default text size 60 | `data/Settings.kt` |
+| App icon: speech bubble with caption lines | `res/drawable/ic_launcher_*.xml` |
+
+## Not in v1 yet
+- GTCRN noise-removal toggle. It's off by default in the design anyway, and only worth adding if café tests show it helps.
+- Silero VAD silence skipping. Sessions are under 5 minutes, so the CPU saving isn't needed yet.

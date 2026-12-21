@@ -1,0 +1,104 @@
+package th.captions.app.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import th.captions.app.R
+import th.captions.app.asr.ModelId
+import th.captions.app.data.CaptionTheme
+import th.captions.app.data.ModelManager
+import th.captions.app.data.Orientation
+import th.captions.app.data.Settings
+
+@Composable
+fun SettingsScreen(settings: Settings, models: ModelManager, onBack: () -> Unit, onLanguageChanged: () -> Unit) {
+    val fg = MaterialTheme.colorScheme.onBackground
+    Column(Modifier.fillMaxSize()) {
+        Surface(tonalElevation = 2.dp) {
+            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.back), fontSize = 18.sp) }
+                Text(stringResource(R.string.settings), fontSize = 22.sp, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Section(stringResource(R.string.model), stringResource(R.string.model_desc)) {
+                @Composable fun label(id: ModelId, name: Int): String {
+                    val base = stringResource(name)
+                    return if (models.isReady(id)) base else base + " · " + stringResource(R.string.needs_download, models.sizeMb(id))
+                }
+                Choice(listOf(
+                    ModelId.PAXA_INT8 to label(ModelId.PAXA_INT8, R.string.model_paxa),
+                    ModelId.TYPHOON_INT8 to label(ModelId.TYPHOON_INT8, R.string.model_typhoon),
+                ), settings.model) { settings.updateModel(it) }
+            }
+            Section(stringResource(R.string.auto_stop), stringResource(R.string.auto_stop_desc)) {
+                Choice(listOf(0 to stringResource(R.string.off)) + listOf(5, 10, 20, 30).map { it to stringResource(R.string.seconds, it) },
+                    settings.autoStopSec) { settings.updateAutoStop(it) }
+            }
+            Section(stringResource(R.string.auto_start), stringResource(R.string.auto_start_desc)) {
+                Switch(checked = settings.autoStart, onCheckedChange = { settings.updateAutoStart(it) })
+            }
+            Section(stringResource(R.string.orientation), stringResource(R.string.orientation_desc)) {
+                Choice(listOf(
+                    Orientation.AUTO to stringResource(R.string.orientation_auto),
+                    Orientation.LANDSCAPE to stringResource(R.string.orientation_landscape),
+                    Orientation.PORTRAIT to stringResource(R.string.orientation_portrait),
+                ), settings.orientation) { settings.updateOrientation(it) }
+            }
+            Section(stringResource(R.string.font_size)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Slider(value = settings.fontSp, onValueChange = { settings.updateFont(it) }, valueRange = 24f..120f, modifier = Modifier.weight(1f))
+                    Text("${settings.fontSp.toInt()}", fontSize = 18.sp, color = fg, modifier = Modifier.padding(start = 16.dp))
+                }
+                Text("กขค ABC", fontSize = settings.fontSp.sp, color = fg)
+            }
+            Section(stringResource(R.string.theme)) {
+                Choice(listOf(
+                    CaptionTheme.DARK to stringResource(R.string.theme_dark),
+                    CaptionTheme.HIGH_CONTRAST to stringResource(R.string.theme_hc),
+                    CaptionTheme.LIGHT to stringResource(R.string.theme_light),
+                ), settings.theme) { settings.updateTheme(it) }
+            }
+            Section(stringResource(R.string.language)) {
+                Choice(listOf("th" to "ไทย", "en" to "English"), settings.language) {
+                    if (it != settings.language) { settings.updateLanguage(it); onLanguageChanged() }
+                }
+            }
+            Section(stringResource(R.string.noise_suppression), stringResource(R.string.noise_suppression_desc)) {
+                Switch(checked = settings.noiseSuppression, onCheckedChange = { settings.updateNoiseSuppression(it) })
+            }
+            Section(stringResource(R.string.threads), stringResource(R.string.threads_desc)) {
+                Choice(listOf(2 to "2", 4 to "4"), settings.threads) { settings.updateThreads(it) }
+            }
+            Section(stringResource(R.string.about)) {
+                Text(stringResource(R.string.about_text), fontSize = 16.sp, color = fg)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String, subtitle: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
+        subtitle?.let { Text(it, fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)) }
+        content()
+    }
+}
+
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun <T> Choice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        options.forEach { (v, label) ->
+            FilterChip(selected = v == selected, onClick = { onSelect(v) }, label = { Text(label, fontSize = 18.sp) })
+        }
+    }
+}
