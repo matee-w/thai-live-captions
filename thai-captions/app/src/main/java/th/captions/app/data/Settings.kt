@@ -30,7 +30,7 @@ class Settings(ctx: Context) {
     var threads by mutableStateOf(prefs.getInt("threads", 4)); private set
     /** Use the GPU where it helps; see Accelerator. */
     var gpu by mutableStateOf(prefs.getBoolean("gpu", false)); private set
-    var model by mutableStateOf(enumPref("model", ModelId.PAXA_INT8)); private set
+    var model by mutableStateOf(enumPref("model", ModelId.VISAI)); private set
     /** Seconds without new speech before captions stop by themselves; 0 = never. */
     var autoStopSec by mutableStateOf(prefs.getInt("autoStopSec", 10)); private set
     /** Silence before a space, and before a new line, in the captions. 0 = off. */

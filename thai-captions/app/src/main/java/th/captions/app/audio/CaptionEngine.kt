@@ -40,7 +40,7 @@ data class CaptionState(
 )
 
 /**
- * Mic → Paxa streaming → captions. Capture and recognition run on two threads joined by a queue,
+ * Mic → speech model → captions. Capture and recognition run on two threads joined by a queue,
  * so a slow step never drops audio; the queue length is shown as lag.
  */
 class CaptionEngine(private val ctx: Context, private val modelsDir: File, private val history: History, private val accelerator: Accelerator) {

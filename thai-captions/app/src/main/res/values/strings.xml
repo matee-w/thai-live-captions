@@ -53,10 +53,10 @@
     <string name="auto_stopped">หยุดอัตโนมัติ: ไม่มีเสียงพูด %1$d วินาที</string>
     <string name="tap_to_restart">แตะหน้าจอเพื่อเริ่มใหม่</string>
     <string name="model">โมเดลรู้จำเสียง</string>
-    <string name="model_desc">Paxa: ข้อความต่อเนื่องและไฟล์เล็กที่สุด\nOpenThai: รองรับเฉพาะภาษาไทย อัปเดตทุก 1 วินาที\nVISAI: ใช้กับไทยปนอังกฤษหรือจีนได้ ขึ้นข้อความเร็ว คำล่าสุดอาจเปลี่ยนได้เล็กน้อย</string>
-    <string name="model_paxa">Paxa (แนะนำ)</string>
+    <string name="model_desc">VISAI: ใช้กับไทยปนอังกฤษหรือจีนได้ ขึ้นข้อความเร็ว คำล่าสุดอาจเปลี่ยนได้เล็กน้อย\nPaxa: ข้อความต่อเนื่องและไฟล์เล็กที่สุด\nOpenThai: รองรับเฉพาะภาษาไทย อัปเดตทุก 1 วินาที</string>
+    <string name="model_paxa">Paxa</string>
     <string name="model_openthai">OpenThai 2.1 Edge</string>
-    <string name="model_visai">VISAI OpenSpeech</string>
+    <string name="model_visai">VISAI OpenSpeech (แนะนำ)</string>
     <string name="needs_download">ต้องดาวน์โหลด %1$d MB</string>
     <string name="auto_stop">หยุดอัตโนมัติเมื่อไม่มีเสียงพูด</string>
     <string name="auto_stop_desc">หยุดเมื่อไม่มีคำใหม่ตามเวลาที่กำหนด</string>

@@ -53,10 +53,10 @@ Models: Paxa PoopeyASR by Paxa Labs (CC-BY-SA-4.0, ONNX export by PyThaiNLP) · 
     <string name="auto_stopped">Stopped automatically: no speech for %1$d s</string>
     <string name="tap_to_restart">Tap the screen to start again</string>
     <string name="model">Speech model</string>
-    <string name="model_desc">Paxa: the smoothest, and the smallest download\nOpenThai: Thai only, updates every 1 s\nVISAI: also handles Thai mixed with English or Chinese; text comes quickly, and the latest words may still change slightly</string>
-    <string name="model_paxa">Paxa (recommended)</string>
+    <string name="model_desc">VISAI: also handles Thai mixed with English or Chinese; text comes quickly, and the latest words may still change slightly\nPaxa: the smoothest, and the smallest download\nOpenThai: Thai only, updates every 1 s</string>
+    <string name="model_paxa">Paxa</string>
     <string name="model_openthai">OpenThai 2.1 Edge</string>
-    <string name="model_visai">VISAI OpenSpeech</string>
+    <string name="model_visai">VISAI OpenSpeech (recommended)</string>
     <string name="needs_download">%1$d MB download</string>
     <string name="auto_stop">Auto-stop when nobody speaks</string>
     <string name="auto_stop_desc">Stops when no new words appear for this long</string>

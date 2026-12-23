@@ -56,9 +56,9 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, a
                         return if (models.isReady(id)) base else base + " · " + stringResource(R.string.needs_download, models.sizeMb(id))
                     }
                     Choice(listOf(
+                        ModelId.VISAI to label(ModelId.VISAI, R.string.model_visai),
                         ModelId.PAXA_INT8 to label(ModelId.PAXA_INT8, R.string.model_paxa),
                         ModelId.OPENTHAI_EDGE to label(ModelId.OPENTHAI_EDGE, R.string.model_openthai),
-                        ModelId.VISAI to label(ModelId.VISAI, R.string.model_visai),
                     ), settings.model) { settings.updateModel(it) }
                 }
                 Section(stringResource(R.string.noise_suppression), stringResource(R.string.noise_suppression_desc)) {
