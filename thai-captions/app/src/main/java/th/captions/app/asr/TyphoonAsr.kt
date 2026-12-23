@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.io.File
 import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
@@ -41,33 +42,35 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
     private val committed = StringBuilder()
     private var pending = 0
     private var hyp = ""
+    private var total = 0L      // samples received
+    private var wordEnd = 0L    // where the last recognised word ended, on the same scale
 
-    override fun reset() { seg.clear(); committed.setLength(0); pending = 0; hyp = "" }
+    override fun reset() { seg.clear(); committed.setLength(0); pending = 0; hyp = ""; total = 0; wordEnd = 0 }
 
     /** Re-decodes the segment every 1.04 s of new audio; the segment's text is shown as provisional until committed. */
     override fun accept(samples: FloatArray): Caption {
-        seg.add(samples); pending += samples.size
+        seg.add(samples); pending += samples.size; total += samples.size
         if (pending >= chunkSamples) {
             pending = 0
             hyp = transcribe(seg.toArray())
             if (seg.size >= maxSegSec * 16000) { commit(hyp); hyp = "" }
         }
-        return Caption(committed.toString(), if (hyp.isEmpty() || committed.isEmpty()) hyp else " $hyp")
+        return Caption(committed.toString(), joint(hyp) + hyp)
     }
 
-    /**
-     * Commits the segment at a pause instead of waiting for the length cap. Audio since the last
-     * decode is read first; if it holds new words, they are shown and nothing is committed yet.
-     */
-    override fun onPause() {
-        if (hyp.isEmpty()) return
-        val audio = seg.toArray()
-        val latest = transcribe(audio)
-        pending = 0
-        if (latest != hyp) { hyp = latest; return }
-        commit(hyp); hyp = ""
-        // Keep a little audio so a word starting right now isn't clipped.
-        seg.add(audio.copyOfRange(max(0, audio.size - PAUSE_TAIL), audio.size))
+    override val silence: Long? get() = if (wordEnd == 0L) null else total - wordEnd
+
+    /** Reads any audio not decoded yet, so a word that has just started isn't mistaken for silence. */
+    override fun confirmSilence(min: Long): Caption? {
+        if (pending > 0) { hyp = transcribe(seg.toArray()); pending = 0 }
+        if (total - wordEnd < min) return null
+        if (hyp.isNotEmpty()) {
+            val audio = seg.toArray()
+            commit(hyp); hyp = ""
+            // Keep a little audio so the start of the next word isn't clipped.
+            seg.add(audio.copyOfRange(max(0, audio.size - PAUSE_TAIL), audio.size))
+        }
+        return Caption(committed.toString(), "")
     }
 
     override fun finish(): String {
@@ -77,8 +80,14 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
     }
 
     private fun commit(hyp: String) {
-        if (hyp.isNotBlank()) { if (committed.isNotEmpty()) committed.append(' '); committed.append(hyp.trim()) }
+        if (hyp.isNotBlank()) committed.append(joint(hyp)).append(hyp.trim())
         seg.clear()
+    }
+
+    /** Segments are cut by length, not meaning, so Thai joins directly; only Latin words need a space. */
+    private fun joint(next: String): String {
+        fun latin(c: Char?) = c != null && c.code < 128 && c.isLetterOrDigit()
+        return if (latin(committed.lastOrNull()) && latin(next.firstOrNull())) " " else ""
     }
 
     /** NeMo FilterbankFeatures: preemph 0.97, n_fft 512, win 400 (symmetric Hann), hop 160, 80 Slaney mels, ln(x+2^-24), per-feature norm. */
@@ -153,6 +162,7 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
                 val dur = durations[di]
                 if (tok == blank) { t += max(dur, 1); break }
                 toks += tok; lastTok = tok
+                wordEnd = max(wordEnd, min(total, total - seg.size + (t + 2L) * FRAME))
                 s1 = out[2].first; s2 = out[3].first
                 symbols++
                 if (dur > 0) { t += dur; break }
@@ -166,6 +176,7 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
 
     companion object {
         const val PAUSE_TAIL = 4800 // 0.3 s
+        const val FRAME = 1280      // one encoder frame: 80 ms
         const val NFFT = 512; const val WIN = 400; const val HOP = 160; const val NMEL = 80
         private val GUARD = Math.pow(2.0, -24.0).toFloat()
     }

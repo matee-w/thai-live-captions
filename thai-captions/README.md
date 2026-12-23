@@ -36,7 +36,7 @@ adb push ../asr-bench/models/typhoon /sdcard/Android/data/th.captions.app/files/
 | Tap anywhere to start, press and hold anywhere to stop (a stray tap while running only shows the hint). A coloured status bar shows listening / loading / stopped / error, elapsed time, a mic level meter and why it stopped; optional auto-start when the app opens | `ui/CaptionScreen.kt`, `MainActivity.kt` |
 | Caption font: system, Sarabun, Noto Sans Thai Looped, Kanit, Prompt (bundled, SIL OFL 1.1), or import your own .ttf/.otf | `ui/Fonts.kt`, `data/FontStore.kt`, `res/font/`, `assets/licenses/` |
 | Auto-stop when no new words appear for 5/10/20/30 s (default 10; can be turned off) | `audio/CaptionEngine.kt` |
-| Pauses shape the text: 1.5 s without new words adds a space (two at most), 5 s starts a new line | `audio/PauseFormatter.kt` |
+| Pauses shape the text: 1 s without new words adds a space (two at most), 3 s starts a new line; both times can be changed or turned off in Settings | `audio/PauseFormatter.kt` |
 | Rotation lock button in the toolbar: holds the current orientation, tap again to release (same setting as in Settings) | `ui/CaptionScreen.kt` |
 | Portrait and landscape; rotation follows the tablet's own setting, or is locked to landscape or portrait | `ui/AppRoot.kt` |
 | Default text size 60 | `data/Settings.kt` |

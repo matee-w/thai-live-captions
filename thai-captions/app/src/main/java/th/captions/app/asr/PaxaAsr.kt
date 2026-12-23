@@ -66,6 +66,8 @@ class PaxaAsr(dir: File, precision: String, threads: Int) : Recognizer {
         return Caption(text.toString(), partial)
     }
 
+    override fun confirmSilence(min: Long): Caption? = if (partial.isEmpty()) Caption(text.toString(), "") else null
+
     /** Flush the tail and return the complete final text. */
     override fun finish(): String {
         done = true

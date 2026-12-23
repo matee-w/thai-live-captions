@@ -23,5 +23,6 @@ class App : Application() {
         engine = CaptionEngine(this, models.root, history)
     }
 
-    fun startCaptions() = engine.start(settings.model, settings.inputId, settings.noiseSuppression, settings.threads, settings.autoStopSec)
+    fun startCaptions() = engine.start(settings.model, settings.inputId, settings.noiseSuppression, settings.threads,
+        settings.autoStopSec, settings.spaceAfterMs, settings.lineAfterMs)
 }

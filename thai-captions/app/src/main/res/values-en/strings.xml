@@ -89,4 +89,9 @@ Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR by SCB 10X (CC-BY-SA-4.0) ·
     <string name="screen_on_after_desc">The screen stays on while listening, then for this long after captions stop so you can still read them, then sleeps as usual</string>
     <string name="minutes">%1$d min</string>
     <string name="rotation_lock">Lock screen rotation</string>
+    <string name="seconds_text">%1$s s</string>
+    <string name="space_after">Add a space after silence</string>
+    <string name="space_after_desc">One space after this long, two (the most) after twice as long</string>
+    <string name="line_after">Start a new line after silence</string>
+    <string name="line_after_desc">One new line after this long</string>
 </resources>

@@ -89,4 +89,9 @@
     <string name="screen_on_after_desc">ระหว่างฟังหน้าจอจะเปิดตลอด หลังหยุดจะเปิดค้างไว้ตามเวลานี้เพื่อให้อ่านคำบรรยายได้ แล้วจึงดับตามปกติ</string>
     <string name="minutes">%1$d นาที</string>
     <string name="rotation_lock">ล็อกการหมุนหน้าจอ</string>
+    <string name="seconds_text">%1$s วินาที</string>
+    <string name="space_after">เว้นวรรคเมื่อเงียบ</string>
+    <string name="space_after_desc">เงียบครบเวลานี้เว้น 1 วรรค เงียบนานเป็นสองเท่าเว้น 2 วรรค (สูงสุด)</string>
+    <string name="line_after">ขึ้นบรรทัดใหม่เมื่อเงียบ</string>
+    <string name="line_after_desc">เงียบครบเวลานี้ขึ้นบรรทัดใหม่ 1 บรรทัด</string>
 </resources>

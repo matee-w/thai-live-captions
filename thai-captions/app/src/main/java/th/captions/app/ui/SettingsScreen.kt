@@ -57,6 +57,16 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, o
                 Choice(listOf(0 to stringResource(R.string.off)) + listOf(5, 10, 20, 30).map { it to stringResource(R.string.seconds, it) },
                     settings.autoStopSec) { settings.updateAutoStop(it) }
             }
+            Section(stringResource(R.string.space_after), stringResource(R.string.space_after_desc)) {
+                Choice(listOf(0 to stringResource(R.string.off), 500 to stringResource(R.string.seconds_text, "0.5"),
+                    1000 to stringResource(R.string.seconds, 1), 1500 to stringResource(R.string.seconds_text, "1.5"),
+                    2000 to stringResource(R.string.seconds, 2)),
+                    settings.spaceAfterMs) { settings.updateSpaceAfter(it) }
+            }
+            Section(stringResource(R.string.line_after), stringResource(R.string.line_after_desc)) {
+                Choice(listOf(0 to stringResource(R.string.off)) + listOf(2, 3, 4, 5, 8).map { it * 1000 to stringResource(R.string.seconds, it) },
+                    settings.lineAfterMs) { settings.updateLineAfter(it) }
+            }
             Section(stringResource(R.string.screen_on_after), stringResource(R.string.screen_on_after_desc)) {
                 Choice(listOf(0 to stringResource(R.string.off)) + listOf(1, 2, 5, 10, 30).map { it to stringResource(R.string.minutes, it) },
                     settings.screenOnAfterMin) { settings.updateScreenOnAfter(it) }

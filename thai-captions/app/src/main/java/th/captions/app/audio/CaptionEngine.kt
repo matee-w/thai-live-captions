@@ -50,11 +50,11 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
     private val running = AtomicBoolean(false)
     private var worker: Thread? = null
 
-    fun start(model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int) {
+    fun start(model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int, spaceAfterMs: Int, lineAfterMs: Int) {
         if (worker?.isAlive == true) return
         running.set(true)
         _state.value = CaptionState(status = Status.LOADING)
-        worker = Thread({ run(model, inputId, noiseSuppression, threads, autoStopSec) }, "captions").apply { start() }
+        worker = Thread({ run(model, inputId, noiseSuppression, threads, autoStopSec, spaceAfterMs, lineAfterMs) }, "captions").apply { start() }
     }
 
     fun stop() {
@@ -64,7 +64,7 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
     fun clear() { if (worker?.isAlive != true) _state.value = CaptionState() }
 
     @SuppressLint("MissingPermission")
-    private fun run(model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int) {
+    private fun run(model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int, spaceAfterMs: Int, lineAfterMs: Int) {
         val am = ctx.getSystemService(AudioManager::class.java)
         var rec: AudioRecord? = null
         var ns: NoiseSuppressor? = null
@@ -117,16 +117,19 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
             var sinceChange = 0L
             var lastText = ""
             var autoStopped = false
-            val pauses = PauseFormatter(SR)
-            val firstPause = (PauseFormatter.FIRST_PAUSE_SEC * SR).toLong()
+            var pauseReached = 0L
+            val pauses = PauseFormatter(spaceAfterMs * SR / 1000L, lineAfterMs * SR / 1000L)
             while (running.get() || queue.isNotEmpty()) {
                 val piece = queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
-                val cap = engine.accept(piece)
+                var cap = engine.accept(piece)
                 val now = cap.final + cap.partial
-                if (now != lastText) { lastText = now; sinceChange = 0 } else sinceChange += piece.size
-                if (sinceChange >= firstPause) {
-                    // Place the break only once every word before it is final.
-                    if (cap.partial.isBlank()) pauses.onSilence(cap.final, sinceChange) else engine.onPause()
+                if (now != lastText) { lastText = now; sinceChange = 0; pauseReached = 0 } else sinceChange += piece.size
+                // Word times are exact where the model has them; otherwise go by unchanged text.
+                val step = pauses.nextStep(pauseReached)
+                if ((engine.silence ?: sinceChange) >= step) engine.confirmSilence(step)?.let {
+                    cap = it
+                    pauses.onSilence(it.final, step)
+                    pauseReached = step
                 }
                 if (autoStopSamples > 0 && sinceChange >= autoStopSamples && running.get()) {
                     autoStopped = true

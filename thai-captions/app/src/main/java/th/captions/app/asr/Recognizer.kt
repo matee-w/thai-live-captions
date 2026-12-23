@@ -9,8 +9,10 @@ data class Caption(val final: String, val partial: String)
 interface Recognizer : AutoCloseable {
     fun reset()
     fun accept(samples: FloatArray): Caption
-    /** The speaker has paused: finalise provisional text early if this model would otherwise hold on to it. */
-    fun onPause() {}
+    /** Samples since the last recognised word ended, or null if the model has no word times. */
+    val silence: Long? get() = null
+    /** If nobody has spoken for [min] samples, finalises all text and returns it; otherwise null. */
+    fun confirmSilence(min: Long): Caption?
     /** Flush the tail and return the complete final text. */
     fun finish(): String
 }

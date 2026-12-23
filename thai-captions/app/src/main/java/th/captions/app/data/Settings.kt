@@ -30,6 +30,9 @@ class Settings(ctx: Context) {
     var model by mutableStateOf(enumPref("model", ModelId.PAXA_INT8)); private set
     /** Seconds without new speech before captions stop by themselves; 0 = never. */
     var autoStopSec by mutableStateOf(prefs.getInt("autoStopSec", 10)); private set
+    /** Silence before a space, and before a new line, in the captions. 0 = off. */
+    var spaceAfterMs by mutableStateOf(prefs.getInt("spaceAfterMs", 1000)); private set
+    var lineAfterMs by mutableStateOf(prefs.getInt("lineAfterMs", 3000)); private set
     /** Minutes the screen stays awake after captions stop; 0 = sleep on the normal timeout right away. */
     var screenOnAfterMin by mutableStateOf(prefs.getInt("screenOnAfterMin", 5)); private set
     var orientation by mutableStateOf(enumPref("orientation", Orientation.AUTO)); private set
@@ -47,6 +50,8 @@ class Settings(ctx: Context) {
     fun updateNoiseSuppression(v: Boolean) { noiseSuppression = v; prefs.edit().putBoolean("noiseSuppression", v).apply() }
     fun updateThreads(v: Int) { threads = v; prefs.edit().putInt("threads", v).apply() }
     fun updateModel(v: ModelId) { model = v; prefs.edit().putString("model", v.name).apply() }
+    fun updateSpaceAfter(ms: Int) { spaceAfterMs = ms; prefs.edit().putInt("spaceAfterMs", ms).apply() }
+    fun updateLineAfter(ms: Int) { lineAfterMs = ms; prefs.edit().putInt("lineAfterMs", ms).apply() }
     fun updateAutoStop(v: Int) { autoStopSec = v; prefs.edit().putInt("autoStopSec", v).apply() }
     fun updateScreenOnAfter(v: Int) { screenOnAfterMin = v; prefs.edit().putInt("screenOnAfterMin", v).apply() }
     fun updateOrientation(v: Orientation) { orientation = v; prefs.edit().putString("orientation", v.name).apply() }
