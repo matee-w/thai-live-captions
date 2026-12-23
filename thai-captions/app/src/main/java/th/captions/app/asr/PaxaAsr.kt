@@ -37,7 +37,7 @@ class PaxaAsr(dir: File, precision: String, threads: Int) : Recognizer {
     // ---- stream state ----
     private val buf = FloatBuf()
     private val rows = ArrayList<FloatArray>()      // raw log10 mel rows, 100 fps
-    private var peak = -1e9f
+    private val peaks = ArrayList<Float>()          // loudest value of each row
     private var s = 0
     private val cache = ArrayList<FloatArray>()     // per 50 fps frame: [lf * df], layer-major
     private val cc = ArrayList<Int>()               // chunk index of each cache frame
@@ -50,7 +50,7 @@ class PaxaAsr(dir: File, precision: String, threads: Int) : Recognizer {
     private var partial = ""
 
     override fun reset() {
-        buf.clear(); rows.clear(); peak = -1e9f; s = 0
+        buf.clear(); rows.clear(); peaks.clear(); s = 0
         cache.clear(); cc.clear(); proj.clear(); states.clear()
         v = BooleanArray(0); done = false; text.setLength(0); prevTok = 0; partial = ""
     }
@@ -106,7 +106,7 @@ class PaxaAsr(dir: File, precision: String, threads: Int) : Recognizer {
             Dsp.applyMel(pow, fb, mel)
             val r = FloatArray(NMEL) { Math.log10(max(mel[it], 1e-10f).toDouble()).toFloat() }
             rows += r
-            for (x in r) if (x > peak) peak = x
+            peaks += r.max()
         }
     }
 
@@ -121,6 +121,9 @@ class PaxaAsr(dir: File, precision: String, threads: Int) : Recognizer {
         val upto = if (last) min(n, 2 * u1 + 2) else 2 * u1 + 2
         ensureRows(upto)
         val need = 2 * (u1 + 1) - m0
+        // Upstream takes the loudest sound since the start. Here one bang or loud speaker must not hide
+        // everyone quieter for the rest of the session, so only the last two seconds count.
+        val peak = peaks.subList(max(0, upto - PEAK_ROWS), upto).max()
         val x = FloatArray(need * NMEL)
         for (r in 0 until need) {
             val idx = m0 + r
@@ -278,5 +281,6 @@ class PaxaAsr(dir: File, precision: String, threads: Int) : Recognizer {
     companion object {
         const val SR = 16000; const val NFFT = 400; const val HOP = 160; const val NMEL = 128
         const val BACK = 12; const val SLOTS = 8
+        const val PEAK_ROWS = 200 // 2 s
     }
 }

@@ -6,14 +6,14 @@
 
 | Model | Threads | RTF | p95 ms | Max lag s | Text every s | CER % |
 |---|---|---|---|---|---|---|
-| Paxa int8 | 2 | 0.10 | 80 | 0.1 | 0.78 | 11.2 |
-| Paxa int8 | 4 | 0.18 | 149 | 0.2 | 0.79 | 11.0 |
+| Paxa int8 | 2 | 0.09 | 78 | 0.1 | 0.77 | 4.4 |
+| Paxa int8 | 4 | 0.17 | 141 | 0.2 | 0.77 | 4.4 |
 | OpenThai 2.1 Edge | 2 | 0.12 | 195 | 0.2 | 1.11 | 3.9 |
 | OpenThai 2.1 Edge | 4 | 0.14 | 206 | 0.3 | 1.11 | 3.9 |
 | VISAI OpenSpeech | 2 | 0.24 | 82 | 0.1 | 0.54 | 5.2 |
 | VISAI OpenSpeech | 4 | 0.20 | 68 | 0.1 | 0.54 | 5.2 |
 
-Paxa's figure comes mostly from the last clip. Alone, Paxa gets that clip fully right; straight after the fifth clip it is badly garbled. Clips 1 to 5 together give 4.9 %. With only six clips, one such case moves the result a lot.
+Paxa had 11 % at first. It ignores sound more than 80 dB below the loudest so far, and the reference code remembers the loudest sound for the whole session, so quiet speech after a loud clip was garbled. The app now looks at the last two seconds only. On 20 clips (205 s) in four random orders, that brought Paxa from 8.1–10.0 % down to 6.8–6.9 %; clips run one at a time stay at 6.2 %. With only six clips here, small differences between the models mean little.
 
 ## First round, Galaxy Tab S4 (SM-T835, Snapdragon 835, Android 10), 2026-12-21
 
