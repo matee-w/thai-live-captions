@@ -3,8 +3,10 @@ package th.captions.app.ui
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -12,6 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import th.captions.app.R
@@ -43,106 +48,127 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, a
                 Text(stringResource(R.string.settings), fontSize = 22.sp, modifier = Modifier.padding(start = 8.dp))
             }
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Section(stringResource(R.string.model), stringResource(R.string.model_desc)) {
-                @Composable fun label(id: ModelId, name: Int): String {
-                    val base = stringResource(name)
-                    return if (models.isReady(id)) base else base + " · " + stringResource(R.string.needs_download, models.sizeMb(id))
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            Group(stringResource(R.string.group_speech)) {
+                Section(stringResource(R.string.model), stringResource(R.string.model_desc)) {
+                    @Composable fun label(id: ModelId, name: Int): String {
+                        val base = stringResource(name)
+                        return if (models.isReady(id)) base else base + " · " + stringResource(R.string.needs_download, models.sizeMb(id))
+                    }
+                    Choice(listOf(
+                        ModelId.PAXA_INT8 to label(ModelId.PAXA_INT8, R.string.model_paxa),
+                        ModelId.OPENTHAI_EDGE to label(ModelId.OPENTHAI_EDGE, R.string.model_openthai),
+                        ModelId.VISAI to label(ModelId.VISAI, R.string.model_visai),
+                    ), settings.model) { settings.updateModel(it) }
                 }
-                Choice(listOf(
-                    ModelId.PAXA_INT8 to label(ModelId.PAXA_INT8, R.string.model_paxa),
-                    ModelId.OPENTHAI_EDGE to label(ModelId.OPENTHAI_EDGE, R.string.model_openthai),
-                    ModelId.VISAI to label(ModelId.VISAI, R.string.model_visai),
-                ), settings.model) { settings.updateModel(it) }
-            }
-            Section(stringResource(R.string.auto_stop), stringResource(R.string.auto_stop_desc)) {
-                Choice(listOf(0 to stringResource(R.string.off)) + listOf(5, 10, 20, 30).map { it to stringResource(R.string.seconds, it) },
-                    settings.autoStopSec) { settings.updateAutoStop(it) }
-            }
-            Section(stringResource(R.string.space_after), stringResource(R.string.space_after_desc)) {
-                Choice(listOf(0 to stringResource(R.string.off), 500 to stringResource(R.string.seconds_text, "0.5"),
-                    1000 to stringResource(R.string.seconds, 1), 1500 to stringResource(R.string.seconds_text, "1.5"),
-                    2000 to stringResource(R.string.seconds, 2)),
-                    settings.spaceAfterMs) { settings.updateSpaceAfter(it) }
-            }
-            Section(stringResource(R.string.line_after), stringResource(R.string.line_after_desc)) {
-                Choice(listOf(0 to stringResource(R.string.off)) + listOf(2, 3, 4, 5, 8).map { it * 1000 to stringResource(R.string.seconds, it) },
-                    settings.lineAfterMs) { settings.updateLineAfter(it) }
-            }
-            Section(stringResource(R.string.screen_on_after), stringResource(R.string.screen_on_after_desc)) {
-                Choice(listOf(0 to stringResource(R.string.off)) + listOf(1, 2, 5, 10, 30).map { it to stringResource(R.string.minutes, it) },
-                    settings.screenOnAfterMin) { settings.updateScreenOnAfter(it) }
-            }
-            Section(stringResource(R.string.auto_start), stringResource(R.string.auto_start_desc)) {
-                Switch(checked = settings.autoStart, onCheckedChange = { settings.updateAutoStart(it) })
-            }
-            Section(stringResource(R.string.orientation), stringResource(R.string.orientation_desc)) {
-                Choice(listOf(
-                    Orientation.AUTO to stringResource(R.string.orientation_auto),
-                    Orientation.LANDSCAPE to stringResource(R.string.orientation_landscape),
-                    Orientation.PORTRAIT to stringResource(R.string.orientation_portrait),
-                ), settings.orientation) { settings.updateOrientation(it) }
-            }
-            Section(stringResource(R.string.caption_font), stringResource(R.string.caption_font_desc)) {
-                val options = buildList {
-                    add(CaptionFont.SYSTEM to stringResource(R.string.font_system))
-                    add(CaptionFont.SARABUN to stringResource(R.string.font_sarabun))
-                    add(CaptionFont.NOTO_LOOPED to stringResource(R.string.font_noto_looped))
-                    add(CaptionFont.KANIT to stringResource(R.string.font_kanit))
-                    add(CaptionFont.PROMPT to stringResource(R.string.font_prompt))
-                    if (fonts.exists()) add(CaptionFont.CUSTOM to (settings.customFontName ?: "font"))
-                }
-                Choice(options, settings.captionFont) { settings.updateCaptionFont(it) }
-                OutlinedButton(onClick = { pickFont.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream")) }) {
-                    Text(stringResource(R.string.font_import), fontSize = 18.sp)
+                Section(stringResource(R.string.noise_suppression), stringResource(R.string.noise_suppression_desc)) {
+                    Switch(checked = settings.noiseSuppression, onCheckedChange = { settings.updateNoiseSuppression(it) })
                 }
             }
-            Section(stringResource(R.string.font_size)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Slider(value = settings.fontSp, onValueChange = { settings.updateFont(it) }, valueRange = 24f..120f, modifier = Modifier.weight(1f))
-                    Text("${settings.fontSp.toInt()}", fontSize = 18.sp, color = fg, modifier = Modifier.padding(start = 16.dp))
+            Group(stringResource(R.string.group_start_stop)) {
+                Section(stringResource(R.string.auto_start), stringResource(R.string.auto_start_desc)) {
+                    Switch(checked = settings.autoStart, onCheckedChange = { settings.updateAutoStart(it) })
                 }
-                // Live preview in the chosen font and size.
-                Text(stringResource(R.string.font_preview), fontSize = settings.fontSp.sp, lineHeight = (settings.fontSp * 1.45f).sp, fontFamily = captionFont, color = fg)
-            }
-            Section(stringResource(R.string.theme)) {
-                Choice(listOf(
-                    CaptionTheme.DARK to stringResource(R.string.theme_dark),
-                    CaptionTheme.HIGH_CONTRAST to stringResource(R.string.theme_hc),
-                    CaptionTheme.LIGHT to stringResource(R.string.theme_light),
-                ), settings.theme) { settings.updateTheme(it) }
-            }
-            Section(stringResource(R.string.language)) {
-                Choice(listOf("th" to "ไทย", "en" to "English"), settings.language) {
-                    if (it != settings.language) { settings.updateLanguage(it); onLanguageChanged() }
+                Section(stringResource(R.string.auto_stop), stringResource(R.string.auto_stop_desc)) {
+                    Choice(listOf(0 to stringResource(R.string.off)) + listOf(5, 10, 20, 30).map { it to stringResource(R.string.seconds, it) },
+                        settings.autoStopSec) { settings.updateAutoStop(it) }
+                }
+                Section(stringResource(R.string.screen_on_after), stringResource(R.string.screen_on_after_desc)) {
+                    Choice(listOf(0 to stringResource(R.string.off)) + listOf(1, 2, 5, 10, 30).map { it to stringResource(R.string.minutes, it) },
+                        settings.screenOnAfterMin) { settings.updateScreenOnAfter(it) }
                 }
             }
-            Section(stringResource(R.string.noise_suppression), stringResource(R.string.noise_suppression_desc)) {
-                Switch(checked = settings.noiseSuppression, onCheckedChange = { settings.updateNoiseSuppression(it) })
+            Group(stringResource(R.string.group_text)) {
+                Section(stringResource(R.string.caption_font), stringResource(R.string.caption_font_desc)) {
+                    val options = buildList {
+                        add(CaptionFont.SYSTEM to stringResource(R.string.font_system))
+                        add(CaptionFont.SARABUN to stringResource(R.string.font_sarabun))
+                        add(CaptionFont.NOTO_LOOPED to stringResource(R.string.font_noto_looped))
+                        add(CaptionFont.KANIT to stringResource(R.string.font_kanit))
+                        add(CaptionFont.PROMPT to stringResource(R.string.font_prompt))
+                        if (fonts.exists()) add(CaptionFont.CUSTOM to (settings.customFontName ?: "font"))
+                    }
+                    Choice(options, settings.captionFont) { settings.updateCaptionFont(it) }
+                    OutlinedButton(onClick = { pickFont.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream")) }) {
+                        Text(stringResource(R.string.font_import), fontSize = 18.sp)
+                    }
+                }
+                Section(stringResource(R.string.font_size)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Slider(value = settings.fontSp, onValueChange = { settings.updateFont(it) }, valueRange = 24f..120f, modifier = Modifier.weight(1f))
+                        Text("${settings.fontSp.toInt()}", fontSize = 18.sp, color = fg, modifier = Modifier.padding(start = 16.dp))
+                    }
+                    // Live preview in the chosen font and size.
+                    Text(stringResource(R.string.font_preview), fontSize = settings.fontSp.sp, lineHeight = (settings.fontSp * 1.45f).sp, fontFamily = captionFont, color = fg)
+                }
+                Section(stringResource(R.string.theme)) {
+                    Choice(listOf(
+                        CaptionTheme.DARK to stringResource(R.string.theme_dark),
+                        CaptionTheme.HIGH_CONTRAST to stringResource(R.string.theme_hc),
+                        CaptionTheme.LIGHT to stringResource(R.string.theme_light),
+                    ), settings.theme) { settings.updateTheme(it) }
+                }
+                Section(stringResource(R.string.space_after), stringResource(R.string.space_after_desc)) {
+                    Choice(listOf(0 to stringResource(R.string.off), 500 to stringResource(R.string.seconds_text, "0.5"),
+                        1000 to stringResource(R.string.seconds, 1), 1500 to stringResource(R.string.seconds_text, "1.5"),
+                        2000 to stringResource(R.string.seconds, 2)),
+                        settings.spaceAfterMs) { settings.updateSpaceAfter(it) }
+                }
+                Section(stringResource(R.string.line_after), stringResource(R.string.line_after_desc)) {
+                    Choice(listOf(0 to stringResource(R.string.off)) + listOf(2, 3, 4, 5, 8).map { it * 1000 to stringResource(R.string.seconds, it) },
+                        settings.lineAfterMs) { settings.updateLineAfter(it) }
+                }
             }
-            Section(stringResource(R.string.threads), stringResource(R.string.threads_desc)) {
-                val cores = Runtime.getRuntime().availableProcessors()
-                Choice(listOf(2, 4, 6).filter { it < cores || it == settings.threads }.map { it to "$it" } + (0 to stringResource(R.string.threads_all, cores)),
-                    settings.threads) { settings.updateThreads(it) }
+            Group(stringResource(R.string.group_app)) {
+                Section(stringResource(R.string.orientation), stringResource(R.string.orientation_desc)) {
+                    Choice(listOf(
+                        Orientation.AUTO to stringResource(R.string.orientation_auto),
+                        Orientation.LANDSCAPE to stringResource(R.string.orientation_landscape),
+                        Orientation.PORTRAIT to stringResource(R.string.orientation_portrait),
+                    ), settings.orientation) { settings.updateOrientation(it) }
+                }
+                Section(stringResource(R.string.language)) {
+                    Choice(listOf("th" to "ไทย", "en" to "English"), settings.language) {
+                        if (it != settings.language) { settings.updateLanguage(it); onLanguageChanged() }
+                    }
+                }
             }
-            Section(stringResource(R.string.gpu), stringResource(R.string.gpu_desc)) {
-                val capable = settings.model.gpuCapable
-                Switch(checked = settings.gpu, onCheckedChange = { on -> if (on) accelerator.forget(); settings.updateGpu(on) })
-                val r = accelerator.result
-                if (settings.gpu) Text(
-                    when {
-                        !capable -> stringResource(R.string.gpu_not_for_model)
-                        r.outcome == Accelerator.Outcome.UNTESTED -> stringResource(R.string.gpu_untested)
-                        r.outcome == Accelerator.Outcome.GPU -> stringResource(R.string.gpu_in_use, r.gpuMs, r.cpuMs)
-                        r.outcome == Accelerator.Outcome.SLOWER -> stringResource(R.string.gpu_slower, r.gpuMs, r.cpuMs)
-                        else -> stringResource(R.string.gpu_failed)
-                    }, fontSize = 16.sp, color = fg)
+            Group(stringResource(R.string.group_performance)) {
+                Section(stringResource(R.string.threads), stringResource(R.string.threads_desc)) {
+                    val cores = Runtime.getRuntime().availableProcessors()
+                    Choice(listOf(2, 4, 6).filter { it < cores || it == settings.threads }.map { it to "$it" } + (0 to stringResource(R.string.threads_all, cores)),
+                        settings.threads) { settings.updateThreads(it) }
+                }
+                Section(stringResource(R.string.gpu), stringResource(R.string.gpu_desc)) {
+                    val capable = settings.model.gpuCapable
+                    Switch(checked = settings.gpu, onCheckedChange = { on -> if (on) accelerator.forget(); settings.updateGpu(on) })
+                    val r = accelerator.result
+                    if (settings.gpu) Text(
+                        when {
+                            !capable -> stringResource(R.string.gpu_not_for_model)
+                            r.outcome == Accelerator.Outcome.UNTESTED -> stringResource(R.string.gpu_untested)
+                            r.outcome == Accelerator.Outcome.GPU -> stringResource(R.string.gpu_in_use, r.gpuMs, r.cpuMs)
+                            r.outcome == Accelerator.Outcome.SLOWER -> stringResource(R.string.gpu_slower, r.gpuMs, r.cpuMs)
+                            else -> stringResource(R.string.gpu_failed)
+                        }, fontSize = 16.sp, color = fg)
+                }
             }
-            Section(stringResource(R.string.about)) {
+            Group(stringResource(R.string.about)) {
                 Text(stringResource(R.string.designed_by, "Matee Witawasiri"), fontSize = 18.sp, color = fg)
                 Text(stringResource(R.string.about_text), fontSize = 16.sp, color = fg)
             }
         }
+    }
+}
+
+/** Related settings under one heading, in a box of their own. */
+@Composable
+private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 4.dp).semantics { heading() })
+        Column(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.onBackground.copy(alpha = 0.3f), RoundedCornerShape(16.dp)).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
     }
 }
 

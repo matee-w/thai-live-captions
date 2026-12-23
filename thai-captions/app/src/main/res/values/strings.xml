@@ -53,7 +53,7 @@
     <string name="auto_stopped">หยุดอัตโนมัติ: ไม่มีเสียงพูด %1$d วินาที</string>
     <string name="tap_to_restart">แตะหน้าจอเพื่อเริ่มใหม่</string>
     <string name="model">โมเดลรู้จำเสียง</string>
-    <string name="model_desc">Paxa ข้อความต่อเนื่องและไฟล์เล็กที่สุด · OpenThai อัปเดตทุก 1 วินาที · VISAI ใช้กับไทยปนอังกฤษหรือจีนได้ และขึ้นข้อความเร็ว คำล่าสุดอาจเปลี่ยนได้เล็กน้อย</string>
+    <string name="model_desc">Paxa: ข้อความต่อเนื่องและไฟล์เล็กที่สุด\nOpenThai: รองรับเฉพาะภาษาไทย อัปเดตทุก 1 วินาที\nVISAI: ใช้กับไทยปนอังกฤษหรือจีนได้ ขึ้นข้อความเร็ว คำล่าสุดอาจเปลี่ยนได้เล็กน้อย</string>
     <string name="model_paxa">Paxa (แนะนำ)</string>
     <string name="model_openthai">OpenThai 2.1 Edge</string>
     <string name="model_visai">VISAI OpenSpeech</string>
@@ -111,4 +111,9 @@
     <string name="gpu_in_use">กำลังใช้ GPU: %1$d ms เทียบกับ CPU %2$d ms</string>
     <string name="gpu_slower">ใช้ CPU เพราะเร็วกว่า: GPU %1$d ms, CPU %2$d ms</string>
     <string name="gpu_failed">ใช้ CPU เพราะ GPU ของเครื่องนี้ใช้กับโมเดลนี้ไม่ได้</string>
+    <string name="group_speech">การรู้จำเสียง</string>
+    <string name="group_start_stop">การเริ่มและหยุด</string>
+    <string name="group_text">ข้อความคำบรรยาย</string>
+    <string name="group_app">หน้าจอและภาษา</string>
+    <string name="group_performance">ประสิทธิภาพ</string>
 </resources>

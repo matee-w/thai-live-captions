@@ -53,7 +53,7 @@ Models: Paxa PoopeyASR by Paxa Labs (CC-BY-SA-4.0, ONNX export by PyThaiNLP) · 
     <string name="auto_stopped">Stopped automatically: no speech for %1$d s</string>
     <string name="tap_to_restart">Tap the screen to start again</string>
     <string name="model">Speech model</string>
-    <string name="model_desc">Paxa is the smoothest and the smallest download · OpenThai updates every 1 s · VISAI also handles Thai mixed with English or Chinese; text comes quickly, and the latest words may still change slightly</string>
+    <string name="model_desc">Paxa: the smoothest, and the smallest download\nOpenThai: Thai only, updates every 1 s\nVISAI: also handles Thai mixed with English or Chinese; text comes quickly, and the latest words may still change slightly</string>
     <string name="model_paxa">Paxa (recommended)</string>
     <string name="model_openthai">OpenThai 2.1 Edge</string>
     <string name="model_visai">VISAI OpenSpeech</string>
@@ -111,4 +111,9 @@ Models: Paxa PoopeyASR by Paxa Labs (CC-BY-SA-4.0, ONNX export by PyThaiNLP) · 
     <string name="gpu_in_use">Using the GPU: %1$d ms, against %2$d ms on the CPU</string>
     <string name="gpu_slower">Using the CPU, which is faster: GPU %1$d ms, CPU %2$d ms</string>
     <string name="gpu_failed">Using the CPU: this device’s GPU can’t run this model</string>
+    <string name="group_speech">Speech recognition</string>
+    <string name="group_start_stop">Starting and stopping</string>
+    <string name="group_text">Caption text</string>
+    <string name="group_app">Screen and language</string>
+    <string name="group_performance">Performance</string>
 </resources>
