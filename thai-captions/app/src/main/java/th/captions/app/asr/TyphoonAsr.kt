@@ -55,6 +55,21 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
         return Caption(committed.toString(), if (hyp.isEmpty() || committed.isEmpty()) hyp else " $hyp")
     }
 
+    /**
+     * Commits the segment at a pause instead of waiting for the length cap. Audio since the last
+     * decode is read first; if it holds new words, they are shown and nothing is committed yet.
+     */
+    override fun onPause() {
+        if (hyp.isEmpty()) return
+        val audio = seg.toArray()
+        val latest = transcribe(audio)
+        pending = 0
+        if (latest != hyp) { hyp = latest; return }
+        commit(hyp); hyp = ""
+        // Keep a little audio so a word starting right now isn't clipped.
+        seg.add(audio.copyOfRange(max(0, audio.size - PAUSE_TAIL), audio.size))
+    }
+
     override fun finish(): String {
         if (seg.size > 0) commit(transcribe(seg.toArray()))
         hyp = ""; pending = 0
@@ -150,6 +165,7 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
     override fun close() { enc.close(); dec.close() }
 
     companion object {
+        const val PAUSE_TAIL = 4800 // 0.3 s
         const val NFFT = 512; const val WIN = 400; const val HOP = 160; const val NMEL = 80
         private val GUARD = Math.pow(2.0, -24.0).toFloat()
     }

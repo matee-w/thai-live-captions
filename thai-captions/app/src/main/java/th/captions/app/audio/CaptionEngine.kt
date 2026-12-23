@@ -117,25 +117,32 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
             var sinceChange = 0L
             var lastText = ""
             var autoStopped = false
+            val pauses = PauseFormatter(SR)
+            val firstPause = (PauseFormatter.FIRST_PAUSE_SEC * SR).toLong()
             while (running.get() || queue.isNotEmpty()) {
                 val piece = queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
                 val cap = engine.accept(piece)
                 val now = cap.final + cap.partial
                 if (now != lastText) { lastText = now; sinceChange = 0 } else sinceChange += piece.size
+                if (sinceChange >= firstPause) {
+                    // Place the break only once every word before it is final.
+                    if (cap.partial.isBlank()) pauses.onSilence(cap.final, sinceChange) else engine.onPause()
+                }
                 if (autoStopSamples > 0 && sinceChange >= autoStopSamples && running.get()) {
                     autoStopped = true
                     running.set(false)
                 }
+                val shown = pauses.format(cap.final)
                 val st = _state.value
                 _state.value = st.copy(
-                    final = cap.final, partial = cap.partial,
+                    final = shown, partial = if (shown.lastOrNull()?.isWhitespace() == true) cap.partial.trimStart() else cap.partial,
                     elapsedSec = ((SystemClock.elapsedRealtime() - t0) / 1000).toInt(),
                     lagMs = queue.size * PIECE * 1000 / SR,
                     level = level.get() / 1000f,
                 )
             }
             capture.join()
-            val text = engine.finish()
+            val text = pauses.format(engine.finish()).trimEnd()
             val dur = ((SystemClock.elapsedRealtime() - t0) / 1000).toInt()
             history.save(startedAt, dur, text)
             _state.value = _state.value.copy(status = Status.IDLE, final = text, partial = "", lagMs = 0, level = 0f, elapsedSec = dur, autoStopped = autoStopped)

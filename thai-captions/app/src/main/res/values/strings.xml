@@ -88,4 +88,5 @@
     <string name="screen_on_after">เปิดหน้าจอค้างไว้หลังหยุด</string>
     <string name="screen_on_after_desc">ระหว่างฟังหน้าจอจะเปิดตลอด หลังหยุดจะเปิดค้างไว้ตามเวลานี้เพื่อให้อ่านคำบรรยายได้ แล้วจึงดับตามปกติ</string>
     <string name="minutes">%1$d นาที</string>
+    <string name="rotation_lock">ล็อกการหมุนหน้าจอ</string>
 </resources>

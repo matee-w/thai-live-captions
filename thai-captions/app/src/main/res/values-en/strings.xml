@@ -88,4 +88,5 @@ Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR by SCB 10X (CC-BY-SA-4.0) ·
     <string name="screen_on_after">Keep screen on after stopping</string>
     <string name="screen_on_after_desc">The screen stays on while listening, then for this long after captions stop so you can still read them, then sleeps as usual</string>
     <string name="minutes">%1$d min</string>
+    <string name="rotation_lock">Lock screen rotation</string>
 </resources>

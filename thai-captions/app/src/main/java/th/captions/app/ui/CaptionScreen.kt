@@ -2,6 +2,7 @@ package th.captions.app.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -46,6 +48,8 @@ import th.captions.app.audio.AudioInputs
 import th.captions.app.audio.CaptionState
 import th.captions.app.audio.InputKind
 import th.captions.app.audio.Status
+import th.captions.app.data.Orientation
+import th.captions.app.data.Settings
 
 // Status bar colours, chosen for at least 4.5:1 contrast with their text.
 private val BAR_IDLE = Color(0xFF263238)
@@ -217,9 +221,33 @@ private fun Toolbar(app: App, state: CaptionState, onHistory: () -> Unit, onSett
                 FilterChip(selected = settings.split, onClick = { settings.updateSplit(!settings.split) },
                     label = { Text(stringResource(R.string.split_view), fontSize = 16.sp) })
                 TextButton(onClick = onHistory, enabled = !running) { Text(stringResource(R.string.history), fontSize = 18.sp) }
-                TextButton(onClick = onSettings, enabled = !running) { Text(stringResource(R.string.settings), fontSize = 18.sp) }
+                RotationLockButton(settings)
+                IconButton(onClick = onSettings, enabled = !running) {
+                    Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings), Modifier.size(28.dp),
+                        tint = if (!running) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                }
             }
         }
+    }
+}
+
+/** Holds the screen in its current orientation; tap again to let it rotate. Same setting as in Settings. */
+@Composable
+private fun RotationLockButton(settings: Settings) {
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val locked = settings.orientation != Orientation.AUTO
+    IconToggleButton(
+        checked = locked,
+        onCheckedChange = { lock ->
+            settings.updateOrientation(if (!lock) Orientation.AUTO else if (landscape) Orientation.LANDSCAPE else Orientation.PORTRAIT)
+        },
+        colors = IconButtonDefaults.iconToggleButtonColors(
+            contentColor = MaterialTheme.colorScheme.primary,
+            checkedContainerColor = AMBER, checkedContentColor = Color.Black,
+        ),
+    ) {
+        Icon(painterResource(if (locked) R.drawable.ic_rotation_locked else R.drawable.ic_rotation),
+            stringResource(R.string.rotation_lock), Modifier.size(26.dp))
     }
 }
 
