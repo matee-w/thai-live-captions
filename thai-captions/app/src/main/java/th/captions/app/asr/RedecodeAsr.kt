@@ -1,7 +1,6 @@
 package th.captions.app.asr
 
 import ai.onnxruntime.OrtSession
-import org.json.JSONObject
 import java.io.File
 import kotlin.math.ln
 import kotlin.math.max
@@ -9,25 +8,25 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * Typhoon ASR Edge (FastConformer + TDT), PyThaiNLP ONNX export.
+ * NeMo FastConformer transducers exported to ONNX without streaming caches: OpenThai 2.1 ASR Edge (TDT)
+ * and Genius-Tree Pruksa v3.0 (RNNT). Both take 80 log-mel features and give one frame per 80 ms.
  *
- * That export has NO streaming caches, so this runs "re-decode" pseudo-streaming:
- * every 1.04 s the whole current segment (up to [maxSegSec]) is re-encoded and re-decoded.
- * When the segment hits the cap its text is committed and a new segment starts.
- * This is a worst case for cost; a cache-aware export would be much cheaper.
+ * Without caches this runs "re-decode" pseudo-streaming: the whole current segment (up to [maxSegSec])
+ * is re-encoded and re-decoded every 1.04 s, or less often when the device is too slow for that.
+ * When the segment hits the cap, or speech pauses, its text is committed and a new segment starts.
  *
- * Files in [dir]: encoder.<precision>.onnx, decoder_joint.<precision>.onnx, tokenizer.model, (config.json)
+ * Files in [dir]: [encoder], [decoder], [vocab] (a SentencePiece .model, or .txt lines of "piece id")
  */
-class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegSec: Double = 8.0) : Recognizer {
+class RedecodeAsr(dir: File, encoder: String, decoder: String, vocab: String, threads: Int, private val maxSegSec: Double = 8.0) : Recognizer {
     private val chunkSamples = 16640 // 1.04 s
 
-    private val enc = Ort.session(File(dir, "encoder.$precision.onnx"), threads)
-    private val dec = Ort.session(File(dir, "decoder_joint.$precision.onnx"), threads)
-    private val pieces = SentencePiece.load(File(dir, "tokenizer.model"))
+    private val enc = Ort.session(File(dir, encoder), threads)
+    private val dec = Ort.session(File(dir, decoder), threads)
+    private val pieces = File(dir, vocab).let { f ->
+        if (f.extension == "txt") f.readLines().filter { it.isNotBlank() }.map { it.substringBeforeLast(' ') }.filter { it != "<blk>" }
+        else SentencePiece.load(f)
+    }
     private val blank = pieces.size
-    private val durations: IntArray = File(dir, "config.json").takeIf { it.exists() }
-        ?.let { JSONObject(it.readText()).optJSONArray("tdt_durations") }
-        ?.let { a -> IntArray(a.length()) { a.getInt(it) } } ?: intArrayOf(0, 1, 2, 3, 4)
     private val stateShape1 = Ort.inputShape(dec, "input_states_1")
     private val stateShape2 = Ort.inputShape(dec, "input_states_2")
 
@@ -44,25 +43,29 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
     private var hyp = ""
     private var total = 0L      // samples received
     private var wordEnd = 0L    // where the last recognised word ended, on the same scale
+    private var interval = chunkSamples // new audio to wait for before decoding again
+    private var speechPeak = 0f // loudest moment of the last segment that had words
 
-    override fun reset() { seg.clear(); committed.setLength(0); pending = 0; hyp = ""; total = 0; wordEnd = 0 }
+    override fun reset() { seg.clear(); committed.setLength(0); pending = 0; hyp = ""; total = 0; wordEnd = 0; interval = chunkSamples; speechPeak = 0f }
 
-    /** Re-decodes the segment every 1.04 s of new audio; the segment's text is shown as provisional until committed. */
+    /** Re-decodes the segment every [interval] of new audio; the segment's text is shown as provisional until committed. */
     override fun accept(samples: FloatArray): Caption {
         seg.add(samples); pending += samples.size; total += samples.size
-        if (pending >= chunkSamples) {
-            pending = 0
-            hyp = transcribe(seg.toArray())
+        if (pending >= interval) {
+            decode()
             if (seg.size >= maxSegSec * 16000) { commit(hyp); hyp = "" }
         }
         return Caption(committed.toString(), joint(hyp) + hyp)
     }
 
-    override val silence: Long? get() = if (wordEnd == 0L) null else total - wordEnd
+    /** Counts audio not decoded yet as silence only if checking it is quick. */
+    override val silence: Long? get() = if (wordEnd == 0L) null else total - wordEnd - (if (interval > chunkSamples) pending else 0)
+
+    override val undecoded: Long get() = pending.toLong()
 
     /** Reads any audio not decoded yet, so a word that has just started isn't mistaken for silence. */
     override fun confirmSilence(min: Long): Caption? {
-        if (pending > 0) { hyp = transcribe(seg.toArray()); pending = 0 }
+        if (pending > 0) decode()
         if (total - wordEnd < min) return null
         if (hyp.isNotEmpty()) {
             val audio = seg.toArray()
@@ -74,13 +77,42 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
     }
 
     override fun finish(): String {
-        if (seg.size > 0) commit(transcribe(seg.toArray()))
-        hyp = ""; pending = 0
+        if (pending > 0) decode()
+        commit(hyp); hyp = ""
         return committed.toString().trim()
     }
 
+    private fun decode() {
+        val audio = seg.toArray()
+        pending = 0
+        // Right after a pause the segment is only room noise, which the model may hear as "อะ" or "อืม".
+        if (audio.size < QUIET_MAX && peak(audio) < speechPeak * QUIET) { hyp = ""; return }
+        val t0 = System.nanoTime()
+        hyp = transcribe(audio)
+        // Leave a third of the time free, so a slow device shows text less often instead of falling behind.
+        val took = (System.nanoTime() - t0) * 16 / 1_000_000 // samples of audio that passed meanwhile
+        interval = (took * 3 / 2).coerceIn(chunkSamples.toLong(), (maxSegSec * 16000).toLong()).toInt()
+    }
+
+    /** RMS of the loudest 50 ms. */
+    private fun peak(x: FloatArray): Float {
+        var best = 0f
+        var i = 0
+        while (i < x.size) {
+            val to = min(i + 800, x.size)
+            var sum = 0f
+            for (k in i until to) sum += x[k] * x[k]
+            best = max(best, sqrt(sum / 800))
+            i = to
+        }
+        return best
+    }
+
     private fun commit(hyp: String) {
-        if (hyp.isNotBlank()) committed.append(joint(hyp)).append(hyp.trim())
+        if (hyp.isNotBlank()) {
+            committed.append(joint(hyp)).append(hyp.trim())
+            speechPeak = peak(seg.toArray())
+        }
         seg.clear()
     }
 
@@ -133,10 +165,11 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
         val d = eShape[1].toInt()
         val tt = eShape[2].toInt()
         val valid = encOut.getOrNull(1)?.first?.firstOrNull()?.toInt()?.coerceAtMost(tt) ?: tt
-        return decodeTdt(e, d, tt, valid)
+        return decodeTransducer(e, d, tt, valid)
     }
 
-    private fun decodeTdt(e: FloatArray, d: Int, tt: Int, valid: Int): String {
+    /** Greedy decoding. TDT predicts how many frames to jump after the token scores; RNNT has no such scores. */
+    private fun decodeTransducer(e: FloatArray, d: Int, tt: Int, valid: Int): String {
         var s1 = FloatArray(stateShape1.fold(1L) { a, b -> a * b }.toInt())
         var s2 = FloatArray(stateShape2.fold(1L) { a, b -> a * b }.toInt())
         var lastTok = blank
@@ -157,9 +190,8 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
                 val logits = out[0].first
                 var tok = 0; var bv = logits[0]
                 for (i in 1..blank) if (logits[i] > bv) { bv = logits[i]; tok = i }
-                var di = 0; var dv = logits[blank + 1]
-                for (i in 1 until durations.size) if (logits[blank + 1 + i] > dv) { dv = logits[blank + 1 + i]; di = i }
-                val dur = durations[di]
+                var dur = 0 // the scores are for jumps of 0, 1, 2… frames
+                for (i in 1 until logits.size - blank - 1) if (logits[blank + 1 + i] > logits[blank + 1 + dur]) dur = i
                 if (tok == blank) { t += max(dur, 1); break }
                 toks += tok; lastTok = tok
                 wordEnd = max(wordEnd, min(total, total - seg.size + (t + 2L) * FRAME))
@@ -176,6 +208,8 @@ class TyphoonAsr(dir: File, precision: String, threads: Int, private val maxSegS
 
     companion object {
         const val PAUSE_TAIL = 4800 // 0.3 s
+        const val QUIET = 0.02f     // -34 dB
+        const val QUIET_MAX = 48000 // 3 s; anything longer is always decoded
         const val FRAME = 1280      // one encoder frame: 80 ms
         const val NFFT = 512; const val WIN = 400; const val HOP = 160; const val NMEL = 80
         private val GUARD = Math.pow(2.0, -24.0).toFloat()

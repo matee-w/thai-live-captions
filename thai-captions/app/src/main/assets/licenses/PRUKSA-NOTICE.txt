@@ -1,0 +1,35 @@
+Pruksa (พฤกษา) — Thai & Thai–English Automatic Speech Recognition Model
+Copyright (c) 2026 Genius-Tree Co., Ltd. (บริษัท จีเนียสทรี จำกัด)
+Website: https://geniustree.co.th
+Hugging Face: https://huggingface.co/geniustree
+
+Licensed under the Creative Commons Attribution-ShareAlike 4.0 International
+License (CC-BY-SA-4.0): https://creativecommons.org/licenses/by-sa/4.0/
+
+ATTRIBUTION:
+If you Share these weights or an adapted version of them, CC-BY-SA-4.0 Section 3 applies:
+keep this notice, credit Genius-Tree Co., Ltd., link to the licence, say what you changed,
+and license adapted versions of our contributions under CC-BY-SA-4.0 or a compatible licence.
+
+REQUESTED CREDIT (a request, not a licence condition):
+In products, API services, benchmarks and papers we would appreciate:
+  "Powered by Pruksa Thai ASR by Genius-Tree Co., Ltd. (https://huggingface.co/geniustree/pruksa)"
+
+UPSTREAM & ECOSYSTEM ACKNOWLEDGEMENTS:
+- Base Model & Thai Pretraining: NECTEC Pathumma ASR RNNT 0.6B (TH)
+  (https://huggingface.co/nectec/Pathumma-asr-rnnt-0.6b, CC-BY-4.0, NECTEC/NSTDA)
+  Pathumma ASR RNNT 0.6B is itself a derivative of Parakeet RNNT 0.6B (en) by the NVIDIA NeMo
+  and Suno.ai teams (https://huggingface.co/nvidia/parakeet-rnnt-0.6b, CC-BY-4.0).
+  Modifications: multi-round domain fine-tuning, far-field/broadcast/lecture adaptation,
+  WiSE-FT weight souping, and ONNX INT8 export by Genius-Tree Co., Ltd.
+- Architecture & Framework: NVIDIA NeMo FastConformer-RNNT (Apache-2.0)
+- Optional Matched Front-End Enhancement: ClearerVoice-Studio MossFormer2_SE_48K (Apache-2.0)
+- Optional Multi-Speaker Diarization: NVIDIA TitaNet-Large (Apache-2.0) &
+  Nemotron-3-Diarization-ONNX (OpenMDW-1.1)
+- Training Corpora (100% Commercial-Open, 100% Zero-GigaSpeech2):
+  CMKL Porjai Central (CC-BY-SA-4.0), NECTEC LOTUSDIS (CC-BY-SA-4.0),
+  Mozilla Common Voice 22.0 (CC0), espnet/YODAS-2 (CC-BY-3.0), YODAS-3 (CC-BY-4.0),
+  MLCommons People's Speech (CC-BY-4.0), OpenSLR LibriSpeech (CC-BY-4.0),
+  AMI Meeting Corpus (CC-BY-4.0), Thai-Elderly-Speech (CC-BY-SA-4.0), Thai-SER (CC-BY-4.0),
+  Thai-Dialect-Isan (Apache-2.0), BUT ReverbDB (CC-BY-4.0), OpenSLR 28 (Apache-2.0),
+  MUSAN non-vocal music (CC-BY-4.0).

@@ -16,7 +16,6 @@ To skip the download, push the files with adb before first launch:
 
 ```bash
 adb push ../asr-bench/models/paxa /sdcard/Android/data/th.captions.app/files/models/
-adb push ../asr-bench/models/typhoon /sdcard/Android/data/th.captions.app/files/models/
 ```
 
 ## What's in v1
@@ -32,7 +31,7 @@ adb push ../asr-bench/models/typhoon /sdcard/Android/data/th.captions.app/files/
 | Thai interface by default, English option | `res/values`, `res/values-en` |
 | Android noise suppression toggle (off by default) for A/B testing | Settings |
 | Model setup: imported from adb or downloaded once, sizes checked | `data/ModelManager.kt` |
-| Two models: **Paxa int8** (default) or **Typhoon int8** (re-decodes every 1.04 s), chosen in Settings | `asr/Recognizer.kt`, `asr/TyphoonAsr.kt` |
+| Three models, chosen in Settings: **Paxa int8** (default), **OpenThai 2.1 Edge** (141 MB) and **Pruksa v3.0** (663 MB, most accurate, slow on older tablets). The last two re-decode every 1.04 s, or less often on a slow device | `asr/Recognizer.kt`, `asr/RedecodeAsr.kt` |
 | Tap anywhere to start, press and hold anywhere to stop (a stray tap while running only shows the hint). A coloured status bar (inside the toolbar in landscape) shows listening / loading / stopped / error, elapsed time, a mic level meter and why it stopped; optional auto-start when the app opens | `ui/CaptionScreen.kt`, `MainActivity.kt` |
 | Caption font: system, Sarabun, Noto Sans Thai Looped, Kanit, Prompt (bundled, SIL OFL 1.1), or import your own .ttf/.otf | `ui/Fonts.kt`, `data/FontStore.kt`, `res/font/`, `assets/licenses/` |
 | Auto-stop when no new words appear for 5/10/20/30 s (default 10; can be turned off) | `audio/CaptionEngine.kt` |

@@ -33,7 +33,7 @@
     <string name="about">About</string>
     <string name="about_text">All Thai speech recognition runs on this device. Nothing is sent anywhere and no audio is saved.
 
-Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR by SCB 10X (CC-BY-SA-4.0) · ONNX exports by PyThaiNLP · Fonts: Sarabun, Noto Sans Thai Looped, Kanit, Prompt (SIL OFL 1.1)</string>
+Models: Paxa PoopeyASR by Paxa Labs (CC-BY-SA-4.0, ONNX export by PyThaiNLP) · OpenThai 2.1 ASR Edge by iApp Technology (OpenThai Community License 1.1) · Pruksa Thai ASR by Genius-Tree Co., Ltd. (CC-BY-SA-4.0) · Fonts: Sarabun, Noto Sans Thai Looped, Kanit, Prompt (SIL OFL 1.1)</string>
     <string name="history_empty">No saved captions yet</string>
     <string name="share">Share</string>
     <string name="save_txt">Save as .txt</string>
@@ -53,9 +53,10 @@ Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR by SCB 10X (CC-BY-SA-4.0) ·
     <string name="auto_stopped">Stopped automatically: no speech for %1$d s</string>
     <string name="tap_to_restart">Tap the screen to start again</string>
     <string name="model">Speech model</string>
-    <string name="model_desc">Paxa is the most accurate and recommended · Typhoon updates text every 1 s</string>
+    <string name="model_desc">Paxa is the smoothest and lightest · OpenThai updates every 1 s · Pruksa is the most accurate, but a large download, and text may be several seconds late on older tablets</string>
     <string name="model_paxa">Paxa (recommended)</string>
-    <string name="model_typhoon">Typhoon</string>
+    <string name="model_openthai">OpenThai 2.1 Edge</string>
+    <string name="model_pruksa">Pruksa v3.0</string>
     <string name="needs_download">%1$d MB download</string>
     <string name="auto_stop">Auto-stop when nobody speaks</string>
     <string name="auto_stop_desc">Stops when no new words appear for this long</string>

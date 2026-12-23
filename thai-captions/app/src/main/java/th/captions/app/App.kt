@@ -19,7 +19,7 @@ class App : Application() {
         super.onCreate()
         settings = Settings(this)
         history = History(File(filesDir, "sessions")).apply { prune() }
-        models = ModelManager(this)
+        models = ModelManager(this).apply { removeUnused() }
         fonts = FontStore(this)
         engine = CaptionEngine(this, models.root, history)
     }

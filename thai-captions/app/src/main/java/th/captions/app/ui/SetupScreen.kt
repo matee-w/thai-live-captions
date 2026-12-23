@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -21,6 +22,13 @@ fun SetupScreen(models: ModelManager, id: ModelId, onReady: () -> Unit, onCancel
     var progress by remember { mutableStateOf<Float?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    // Keep the screen, and so the download, awake.
+    val view = LocalView.current
+    DisposableEffect(progress != null) {
+        view.keepScreenOn = progress != null
+        onDispose { view.keepScreenOn = false }
+    }
+
     // Model files copied in with adb skip the download.
     LaunchedEffect(id) {
         if (withContext(Dispatchers.IO) { models.importFromExternal(id) }) onReady()
@@ -33,7 +41,11 @@ fun SetupScreen(models: ModelManager, id: ModelId, onReady: () -> Unit, onCancel
     ) {
         Text(stringResource(R.string.setup_title), fontSize = 32.sp, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.setup_body, stringResource(if (id == ModelId.PAXA_INT8) R.string.model_paxa else R.string.model_typhoon), models.sizeMb(id)), fontSize = 20.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.widthIn(max = 640.dp))
+        Text(stringResource(R.string.setup_body, stringResource(when (id) {
+            ModelId.PAXA_INT8 -> R.string.model_paxa
+            ModelId.OPENTHAI_EDGE -> R.string.model_openthai
+            ModelId.PRUKSA -> R.string.model_pruksa
+        }), models.sizeMb(id)), fontSize = 20.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.widthIn(max = 640.dp))
         Spacer(Modifier.height(32.dp))
         val p = progress
         if (p != null) {

@@ -32,11 +32,11 @@ class StopNoise(private val pressWindow: Long) {
     }
 
     companion object {
-        // Vowels written after or around a consonant: ะ to ู.
-        private val BARE = Regex("อ?[ะ-ู]?")
-        private val TRAILING = Regex("อ[ะ-ู]?|ะ")
+        // What the models write for a tap or for silence: อ, ่ and a vowel (ะ to ู), in any part, or "uh".
+        private val BARE = Regex("อ?(uh|่?[ะ-ู]?่?)")
+        private val TRAILING = Regex("อ(uh|่?[ะ-ู]?่?)|่?ะ")
 
-        /** Nothing but a lone อ and/or one vowel. Real interjections (อ๋อ, เออ, อือ) don't match. */
+        /** Nothing but a lone อ and/or one vowel, perhaps with ่. Real interjections (อ๋อ, เออ, อือ) don't match. */
         fun isBareVowel(text: String) = BARE.matches(text.trim())
 
         /** At most one short syllable, the most a tap can sound like: อะ, ปะ, ตึก. */

@@ -159,7 +159,7 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
                     pauseReached = step
                 }
                 stopNoise.onText(cap.final, cap.partial, piece.size)
-                if (autoStopSamples > 0 && sinceChange >= autoStopSamples && running.get()) {
+                if (autoStopSamples > 0 && sinceChange - engine.undecoded >= autoStopSamples && running.get()) {
                     autoStopped = true
                     running.set(false)
                 }

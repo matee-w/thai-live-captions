@@ -50,7 +50,8 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, o
                 }
                 Choice(listOf(
                     ModelId.PAXA_INT8 to label(ModelId.PAXA_INT8, R.string.model_paxa),
-                    ModelId.TYPHOON_INT8 to label(ModelId.TYPHOON_INT8, R.string.model_typhoon),
+                    ModelId.OPENTHAI_EDGE to label(ModelId.OPENTHAI_EDGE, R.string.model_openthai),
+                    ModelId.PRUKSA to label(ModelId.PRUKSA, R.string.model_pruksa),
                 ), settings.model) { settings.updateModel(it) }
             }
             Section(stringResource(R.string.auto_stop), stringResource(R.string.auto_stop_desc)) {
