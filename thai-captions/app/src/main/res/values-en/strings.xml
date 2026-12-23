@@ -18,7 +18,7 @@
     <string name="split_view">Split view</string>
     <string name="history">History</string>
     <string name="settings">Settings</string>
-    <string name="clear">Clear</string>
+    <string name="clear">Clear screen</string>
     <string name="back">Back</string>
     <string name="font_size">Text size</string>
     <string name="theme">Colors</string>
@@ -94,4 +94,12 @@ Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR by SCB 10X (CC-BY-SA-4.0) ·
     <string name="space_after_desc">One space after this long, two (the most) after twice as long</string>
     <string name="line_after">Start a new line after silence</string>
     <string name="line_after_desc">One new line after this long</string>
+    <string name="font_smaller">Smaller text</string>
+    <string name="font_larger">Larger text</string>
+    <string name="designed_by">Designed by %1$s</string>
+    <string name="history_kept">Kept for %1$d days. Older transcripts are deleted automatically.</string>
+    <string name="delete_all">Delete all</string>
+    <string name="delete_all_confirm">Delete all transcripts (%1$d)?</string>
+    <string name="delete_all_warning">This can’t be undone</string>
+    <string name="auto_stopped_short">Auto-stopped</string>
 </resources>

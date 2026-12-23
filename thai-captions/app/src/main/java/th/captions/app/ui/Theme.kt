@@ -18,9 +18,10 @@ fun captionColors(t: CaptionTheme) = when (t) {
 @Composable
 fun AppTheme(t: CaptionTheme, content: @Composable () -> Unit) {
     val c = captionColors(t)
+    // Selected chips use the accent colour, so what is chosen is clear at a glance.
     val scheme = if (t == CaptionTheme.LIGHT)
-        lightColorScheme(primary = c.accent, background = c.background, surface = c.background, onBackground = c.text, onSurface = c.text)
+        lightColorScheme(primary = c.accent, secondaryContainer = c.accent, onSecondaryContainer = Color.White, background = c.background, surface = c.background, onBackground = c.text, onSurface = c.text)
     else
-        darkColorScheme(primary = c.accent, background = c.background, surface = Color(0xFF121212), onBackground = c.text, onSurface = c.text)
+        darkColorScheme(primary = c.accent, onPrimary = Color.Black, secondaryContainer = c.accent, onSecondaryContainer = Color.Black, background = c.background, surface = Color(0xFF121212), onBackground = c.text, onSurface = c.text)
     MaterialTheme(colorScheme = scheme, content = content)
 }

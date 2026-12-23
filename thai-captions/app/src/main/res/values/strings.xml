@@ -18,7 +18,7 @@
     <string name="split_view">แบ่งจอ</string>
     <string name="history">ประวัติ</string>
     <string name="settings">ตั้งค่า</string>
-    <string name="clear">ล้าง</string>
+    <string name="clear">ล้างจอ</string>
     <string name="back">กลับ</string>
     <string name="font_size">ขนาดตัวอักษร</string>
     <string name="theme">สีหน้าจอ</string>
@@ -94,4 +94,12 @@
     <string name="space_after_desc">เงียบครบเวลานี้เว้น 1 วรรค เงียบนานเป็นสองเท่าเว้น 2 วรรค (สูงสุด)</string>
     <string name="line_after">ขึ้นบรรทัดใหม่เมื่อเงียบ</string>
     <string name="line_after_desc">เงียบครบเวลานี้ขึ้นบรรทัดใหม่ 1 บรรทัด</string>
+    <string name="font_smaller">ลดขนาดตัวอักษร</string>
+    <string name="font_larger">เพิ่มขนาดตัวอักษร</string>
+    <string name="designed_by">ผู้ออกแบบ: %1$s</string>
+    <string name="history_kept">เก็บไว้ %1$d วันล่าสุด รายการที่เก่ากว่านั้นจะถูกลบอัตโนมัติ</string>
+    <string name="delete_all">ล้างทั้งหมด</string>
+    <string name="delete_all_confirm">ล้างประวัติทั้งหมด %1$d รายการหรือไม่</string>
+    <string name="delete_all_warning">ลบแล้วกู้คืนไม่ได้</string>
+    <string name="auto_stopped_short">หยุดอัตโนมัติ</string>
 </resources>

@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -30,6 +31,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -39,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -65,7 +69,8 @@ private const val RESUME_FOLLOW_MS = 5000L
 /**
  * Captions with one gesture model: tap anywhere to start, press and hold anywhere to stop.
  * A stray tap while running only reminds you how to stop, so it can't end a conversation by accident.
- * A status bar under the toolbar shows what the app is doing.
+ * A status bar shows what the app is doing: under the toolbar in portrait, inside it in landscape,
+ * where height is scarce.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -96,29 +101,46 @@ fun CaptionScreen(app: App, onHistory: () -> Unit, onSettings: () -> Unit) {
     val gesture = Modifier.combinedClickable(
         onClickLabel = if (idle) startLabel else null,
         onLongClickLabel = if (active) stopLabel else null,
-        onLongClick = if (active) ({ haptics.performHapticFeedback(HapticFeedbackType.LongPress); engine.stop() }) else null,
+        onLongClick = if (active) ({
+            // Stop first, so the mic does not record the vibration.
+            engine.stop(); haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        }) else null,
         onClick = { if (idle) start() else if (active) holdHint++ },
     )
     val font = rememberCaptionFont(settings, app.fonts)
-    val toolbar: @Composable () -> Unit = { Toolbar(app, state, onHistory, onSettings) }
-    val bar: @Composable () -> Unit = { StatusBar(state, settings.autoStopSec, permissionDenied, holdHint > 0, gesture) }
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val controls: @Composable () -> Unit = {
+        if (landscape) {
+            LandscapeBar(app, state, onHistory, onSettings) { roomy, modifier ->
+                StatusBar(state, settings.autoStopSec, permissionDenied, holdHint > 0, gesture, modifier, merged = true, showLevel = roomy)
+            }
+        } else {
+            Toolbar(app, state, onHistory, onSettings)
+            StatusBar(state, settings.autoStopSec, permissionDenied, holdHint > 0, gesture, Modifier.fillMaxWidth())
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(colors.background)) {
         if (settings.split) {
             CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().rotate(180f).then(gesture))
-            toolbar()
-            bar()
+            controls()
             CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().then(gesture))
         } else {
-            toolbar()
-            bar()
+            controls()
             CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().then(gesture))
         }
     }
 }
 
+/** [merged] is the smaller, rounded version that sits inside the landscape toolbar. */
 @Composable
-private fun StatusBar(state: CaptionState, autoStopSec: Int, permissionDenied: Boolean, holdHint: Boolean, gesture: Modifier) {
+private fun StatusBar(
+    state: CaptionState, autoStopSec: Int, permissionDenied: Boolean, holdHint: Boolean, gesture: Modifier,
+    modifier: Modifier, merged: Boolean = false, showLevel: Boolean = true,
+) {
+    val titleSize = if (merged) 19.sp else 24.sp
+    val noteSize = if (merged) 15.sp else 19.sp
+    val iconSize = if (merged) 22.dp else 28.dp
     val time = "%d:%02d".format(state.elapsedSec / 60, state.elapsedSec % 60)
     val lagging = state.status == Status.RUNNING && state.lagMs > 1500
     val bg by animateColorAsState(
@@ -132,30 +154,33 @@ private fun StatusBar(state: CaptionState, autoStopSec: Int, permissionDenied: B
     val fg = if (state.status == Status.LOADING) Color.Black else Color.White
 
     Row(
-        gesture.fillMaxWidth().heightIn(min = 72.dp).background(bg).padding(horizontal = 20.dp, vertical = 10.dp)
+        modifier.clip(RoundedCornerShape(if (merged) 12.dp else 0.dp)).then(gesture).background(bg)
+            .heightIn(min = if (merged) 52.dp else 72.dp)
+            .padding(horizontal = if (merged) 14.dp else 20.dp, vertical = if (merged) 2.dp else 10.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (merged) 10.dp else 16.dp),
     ) {
         // Left: what is happening now.
         when {
-            permissionDenied -> Title(stringResource(R.string.mic_permission), fg, Modifier.weight(1f))
-            state.status == Status.ERROR -> Title(stringResource(R.string.error, state.error ?: ""), fg, Modifier.weight(1f))
+            permissionDenied -> Title(stringResource(R.string.mic_permission), fg, titleSize, Modifier.weight(1f))
+            state.status == Status.ERROR -> Title(stringResource(R.string.error, state.error ?: ""), fg, titleSize, Modifier.weight(1f))
             state.status == Status.LOADING -> {
-                CircularProgressIndicator(Modifier.size(28.dp), color = fg, strokeWidth = 3.dp)
-                Title(stringResource(R.string.loading), fg, Modifier.weight(1f))
+                CircularProgressIndicator(Modifier.size(iconSize), color = fg, strokeWidth = 3.dp)
+                Title(stringResource(R.string.loading), fg, titleSize, Modifier.weight(1f))
             }
-            state.status == Status.STOPPING -> Title(stringResource(R.string.stopping), fg, Modifier.weight(1f))
+            state.status == Status.STOPPING -> Title(stringResource(R.string.stopping), fg, titleSize, Modifier.weight(1f))
             state.status == Status.RUNNING -> {
                 PulsingDot()
-                Title(stringResource(R.string.status_listening), fg)
-                Text(time, color = fg, fontSize = 24.sp)
-                LevelMeter(state.level)
+                Title(stringResource(R.string.status_listening), fg, titleSize)
+                // Silent for TalkBack, which would otherwise read the row again every second.
+                Text(time, color = fg, fontSize = titleSize, maxLines = 1, modifier = Modifier.clearAndSetSemantics {})
+                if (showLevel) LevelMeter(state.level)
                 Spacer(Modifier.weight(1f))
             }
             else -> {
-                Icon(painterResource(R.drawable.ic_mic), null, tint = fg, modifier = Modifier.size(28.dp))
-                Title(stringResource(R.string.tap_anywhere), fg, Modifier.weight(1f))
+                Icon(painterResource(R.drawable.ic_mic), null, tint = fg, modifier = Modifier.size(iconSize))
+                Title(stringResource(R.string.tap_anywhere), fg, titleSize, Modifier.weight(1f))
             }
         }
         // Right: how to stop, or why it stopped.
@@ -164,22 +189,23 @@ private fun StatusBar(state: CaptionState, autoStopSec: Int, permissionDenied: B
             state.status == Status.RUNNING && holdHint -> stringResource(R.string.hold_to_stop_hint) to AMBER
             state.status == Status.RUNNING -> stringResource(R.string.hold_to_stop) to fg.copy(alpha = 0.85f)
             state.status == Status.ERROR -> stringResource(R.string.tap_to_retry) to fg
+            state.status == Status.IDLE && state.autoStopped && merged -> stringResource(R.string.auto_stopped_short) to AMBER
             state.status == Status.IDLE && state.autoStopped -> stringResource(R.string.auto_stopped, autoStopSec) to AMBER
             state.status == Status.IDLE && state.elapsedSec > 0 -> stringResource(R.string.stopped_after, time) to fg.copy(alpha = 0.7f)
             else -> null to fg
         }
         note?.let {
-            Text(it, color = noteColor, fontSize = if (holdHint) 22.sp else 19.sp,
+            Text(it, color = noteColor, fontSize = if (holdHint && !merged) 22.sp else noteSize, lineHeight = noteSize * 1.4f,
                 fontWeight = if (holdHint) FontWeight.Bold else FontWeight.Normal,
                 textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 420.dp))
+                modifier = Modifier.widthIn(max = if (merged) 220.dp else 420.dp))
         }
     }
 }
 
 @Composable
-private fun Title(text: String, color: Color, modifier: Modifier = Modifier) =
-    Text(text, color = color, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = modifier)
+private fun Title(text: String, color: Color, size: TextUnit, modifier: Modifier = Modifier) =
+    Text(text, color = color, fontSize = size, lineHeight = size * 1.35f, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = modifier)
 
 @Composable
 private fun PulsingDot() {
@@ -201,11 +227,29 @@ private fun LevelMeter(level: Float) {
     }
 }
 
+private val CaptionState.busy get() = status == Status.RUNNING || status == Status.LOADING || status == Status.STOPPING
+
+/** Landscape: mic, status and buttons in one row. On narrow screens the mic and history show as icons only. */
+@Composable
+private fun LandscapeBar(
+    app: App, state: CaptionState, onHistory: () -> Unit, onSettings: () -> Unit,
+    status: @Composable (roomy: Boolean, modifier: Modifier) -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+            val roomy = maxWidth >= 1000.dp
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (roomy) 10.dp else 6.dp)) {
+                MicPicker(app, enabled = !state.busy, iconOnly = !roomy)
+                status(roomy, Modifier.weight(1f))
+                ToolbarButtons(app, state, onHistory, onSettings, iconOnly = !roomy)
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Toolbar(app: App, state: CaptionState, onHistory: () -> Unit, onSettings: () -> Unit) {
-    val settings = app.settings
-    val running = state.status == Status.RUNNING || state.status == Status.LOADING
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
         // FlowRow wraps onto a second line on narrow screens.
         FlowRow(
@@ -213,24 +257,44 @@ private fun Toolbar(app: App, state: CaptionState, onHistory: () -> Unit, onSett
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.align(Alignment.CenterVertically)) { MicPicker(app, enabled = !running) }
+            Box(Modifier.align(Alignment.CenterVertically)) { MicPicker(app, enabled = !state.busy) }
             Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.align(Alignment.CenterVertically)) {
-                if (!running && state.final.isNotEmpty()) {
-                    TextButton(onClick = { app.engine.clear() }) { Text(stringResource(R.string.clear), fontSize = 18.sp) }
-                }
-                OutlinedButton(onClick = { settings.updateFont(settings.fontSp - 6f) }) { Text("A−", fontSize = 18.sp) }
-                OutlinedButton(onClick = { settings.updateFont(settings.fontSp + 6f) }) { Text("A+", fontSize = 22.sp) }
-                FilterChip(selected = settings.split, onClick = { settings.updateSplit(!settings.split) },
-                    label = { Text(stringResource(R.string.split_view), fontSize = 16.sp) })
-                TextButton(onClick = onHistory, enabled = !running) { Text(stringResource(R.string.history), fontSize = 18.sp) }
-                RotationLockButton(settings)
-                IconButton(onClick = onSettings, enabled = !running) {
-                    Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings), Modifier.size(28.dp),
-                        tint = if (!running) MaterialTheme.colorScheme.primary else LocalContentColor.current)
-                }
+            Box(Modifier.align(Alignment.CenterVertically)) { ToolbarButtons(app, state, onHistory, onSettings) }
+        }
+    }
+}
+
+@Composable
+private fun ToolbarButtons(app: App, state: CaptionState, onHistory: () -> Unit, onSettings: () -> Unit, iconOnly: Boolean = false) {
+    val settings = app.settings
+    val enabled = !state.busy
+    val iconTint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    val smaller = stringResource(R.string.font_smaller)
+    val larger = stringResource(R.string.font_larger)
+    val pad = PaddingValues(horizontal = if (iconOnly) 10.dp else 18.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(if (iconOnly) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // First, so the other buttons stay where they are when it comes and goes.
+        if (enabled && state.final.isNotEmpty()) {
+            TextButton(onClick = { app.engine.clear() }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(stringResource(R.string.clear), fontSize = 18.sp, maxLines = 1)
             }
+        }
+        OutlinedButton(onClick = { settings.updateFont(settings.fontSp - 6f) }, contentPadding = pad,
+            modifier = Modifier.semantics { contentDescription = smaller }) { Text("A−", fontSize = 18.sp) }
+        OutlinedButton(onClick = { settings.updateFont(settings.fontSp + 6f) }, contentPadding = pad,
+            modifier = Modifier.semantics { contentDescription = larger }) { Text("A+", fontSize = 22.sp) }
+        FilterChip(selected = settings.split, onClick = { settings.updateSplit(!settings.split) },
+            label = { Text(stringResource(R.string.split_view), fontSize = 16.sp, maxLines = 1) })
+        if (iconOnly) {
+            IconButton(onClick = onHistory, enabled = enabled) {
+                Icon(painterResource(R.drawable.ic_history), stringResource(R.string.history), Modifier.size(28.dp), tint = iconTint)
+            }
+        } else {
+            TextButton(onClick = onHistory, enabled = enabled) { Text(stringResource(R.string.history), fontSize = 18.sp, maxLines = 1) }
+        }
+        RotationLockButton(settings)
+        IconButton(onClick = onSettings, enabled = enabled) {
+            Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings), Modifier.size(28.dp), tint = iconTint)
         }
     }
 }
@@ -256,7 +320,7 @@ private fun RotationLockButton(settings: Settings) {
 }
 
 @Composable
-private fun MicPicker(app: App, enabled: Boolean) {
+private fun MicPicker(app: App, enabled: Boolean, iconOnly: Boolean = false) {
     val ctx = LocalContext.current
     val settings = app.settings
     var open by remember { mutableStateOf(false) }
@@ -270,10 +334,14 @@ private fun MicPicker(app: App, enabled: Boolean) {
     }
     val current = devices.firstOrNull { it.id == settings.inputId }
     Box {
-        OutlinedButton(onClick = { devices = AudioInputs.list(ctx); open = true }, enabled = enabled) {
-            Icon(painterResource(R.drawable.ic_mic), null, Modifier.size(20.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(label(current?.kind ?: InputKind.BUILTIN), fontSize = 16.sp)
+        val name = label(current?.kind ?: InputKind.BUILTIN)
+        OutlinedButton(onClick = { devices = AudioInputs.list(ctx); open = true }, enabled = enabled,
+            contentPadding = PaddingValues(horizontal = if (iconOnly) 10.dp else 18.dp)) {
+            Icon(painterResource(R.drawable.ic_mic), if (iconOnly) name else null, Modifier.size(20.dp))
+            if (!iconOnly) {
+                Spacer(Modifier.width(6.dp))
+                Text(name, fontSize = 16.sp, maxLines = 1)
+            }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text(label(null)) }, onClick = { settings.updateInput(-1); open = false })
@@ -313,7 +381,11 @@ private fun CaptionPane(state: CaptionState, fontSp: Float, font: FontFamily?, c
         val text = buildAnnotatedString {
             if (empty) {
                 withStyle(SpanStyle(color = colors.partial)) {
-                    append(stringResource(if (state.status == Status.RUNNING) R.string.hint_listening else R.string.loading))
+                    append(stringResource(when (state.status) {
+                        Status.RUNNING -> R.string.hint_listening
+                        Status.STOPPING -> R.string.stopping
+                        else -> R.string.loading
+                    }))
                 }
             } else {
                 withStyle(SpanStyle(color = colors.text)) { append(state.final) }
@@ -329,13 +401,19 @@ private fun CaptionPane(state: CaptionState, fontSp: Float, font: FontFamily?, c
 /** What an idle, empty screen shows: the whole area is tappable, so this is a prompt, not another button. */
 @Composable
 private fun EmptyState(colors: CaptionColors) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(112.dp).background(colors.accent.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_mic), null, tint = colors.accent, modifier = Modifier.size(56.dp))
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Half of a split landscape screen has no room for the picture.
+        val showIcon = maxHeight >= 280.dp
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            if (showIcon) {
+                Box(Modifier.size(112.dp).background(colors.accent.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_mic), null, tint = colors.accent, modifier = Modifier.size(56.dp))
+                }
+                Spacer(Modifier.height(28.dp))
+            }
+            Text(stringResource(R.string.tap_anywhere), color = colors.text, fontSize = 36.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.hint_idle_hold), color = colors.partial, fontSize = 22.sp, textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(28.dp))
-        Text(stringResource(R.string.tap_anywhere), color = colors.text, fontSize = 36.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.hint_idle_hold), color = colors.partial, fontSize = 22.sp, textAlign = TextAlign.Center)
     }
 }

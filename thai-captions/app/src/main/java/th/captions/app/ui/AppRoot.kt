@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import th.captions.app.App
@@ -27,6 +28,9 @@ fun AppRoot(app: App, onLanguageChanged: () -> Unit) {
     var readyTick by remember { mutableIntStateOf(0) }
     val modelReady = remember(settings.model, readyTick) { app.models.isReady(settings.model) }
     var screen by remember { mutableStateOf<Screen>(Screen.Captions) }
+
+    // Kept here so the list is still at the same place after reading a transcript.
+    val historyList = rememberLazyListState()
 
     val activity = LocalContext.current as Activity
     LaunchedEffect(settings.orientation) {
@@ -51,7 +55,7 @@ fun AppRoot(app: App, onLanguageChanged: () -> Unit) {
             }
             when (val s = screen) {
                 Screen.Captions -> CaptionScreen(app, onHistory = { screen = Screen.History }, onSettings = { screen = Screen.Settings })
-                Screen.History -> HistoryScreen(app.history, onOpen = { screen = Screen.HistoryDetail(it) }, onBack = { screen = Screen.Captions })
+                Screen.History -> HistoryScreen(app.history, historyList, onOpen = { screen = Screen.HistoryDetail(it) }, onBack = { screen = Screen.Captions })
                 is Screen.HistoryDetail -> HistoryDetailScreen(app, s.session, onBack = { screen = Screen.History })
                 Screen.Settings -> SettingsScreen(settings, app.models, app.fonts, onBack = { screen = Screen.Captions }, onLanguageChanged = onLanguageChanged)
             }

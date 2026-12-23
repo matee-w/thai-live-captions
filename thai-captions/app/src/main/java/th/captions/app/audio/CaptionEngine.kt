@@ -11,6 +11,7 @@ import android.media.audiofx.NoiseSuppressor
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import android.view.ViewConfiguration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import th.captions.app.asr.ModelId
@@ -50,26 +51,43 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
     private val running = AtomicBoolean(false)
     private var worker: Thread? = null
 
+    /** The session that just ended, so starting again within [RESUME_MS] carries on with it. */
+    private class Previous(val startedAt: Date, val durationSec: Int, val text: String, val endedAt: Long)
+    @Volatile private var previous: Previous? = null
+
     fun start(model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int, spaceAfterMs: Int, lineAfterMs: Int) {
         if (worker?.isAlive == true) return
         running.set(true)
-        _state.value = CaptionState(status = Status.LOADING)
-        worker = Thread({ run(model, inputId, noiseSuppression, threads, autoStopSec, spaceAfterMs, lineAfterMs) }, "captions").apply { start() }
+        // A transcript deleted from the history must not come back, so then this is a new session.
+        val resumed = previous?.takeIf { SystemClock.elapsedRealtime() - it.endedAt <= RESUME_MS && history.exists(it.startedAt) }
+        previous = null
+        _state.value = CaptionState(status = Status.LOADING, final = resumed?.text.orEmpty(), elapsedSec = resumed?.durationSec ?: 0)
+        worker = Thread({ run(resumed, model, inputId, noiseSuppression, threads, autoStopSec, spaceAfterMs, lineAfterMs) }, "captions").apply { start() }
     }
 
     fun stop() {
         if (running.compareAndSet(true, false)) _state.value = _state.value.copy(status = Status.STOPPING)
     }
 
-    fun clear() { if (worker?.isAlive != true) _state.value = CaptionState() }
+    fun clear() {
+        if (worker?.isAlive == true) return
+        previous = null
+        _state.value = CaptionState()
+    }
+
+    /** Saves a finished session and remembers it in case captions start again right away. */
+    private fun save(startedAt: Date, durationSec: Int, text: String) {
+        history.save(startedAt, durationSec, text)
+        previous = if (text.isBlank()) null else Previous(startedAt, durationSec, text, SystemClock.elapsedRealtime())
+    }
 
     @SuppressLint("MissingPermission")
-    private fun run(model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int, spaceAfterMs: Int, lineAfterMs: Int) {
+    private fun run(resumed: Previous?, model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int, spaceAfterMs: Int, lineAfterMs: Int) {
         val am = ctx.getSystemService(AudioManager::class.java)
         var rec: AudioRecord? = null
         var ns: NoiseSuppressor? = null
         var bt = false
-        val startedAt = Date()
+        val startedAt = resumed?.startedAt ?: Date()
         try {
             val key = model to threads
             val engine = asr?.takeIf { asrKey == key } ?: run {
@@ -109,8 +127,9 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
                 r.stop()
             }, "capture").apply { start() }
 
-            val t0 = SystemClock.elapsedRealtime()
-            _state.value = CaptionState(status = Status.RUNNING)
+            val t0 = SystemClock.elapsedRealtime() - (resumed?.durationSec ?: 0) * 1000L
+            // stop() may have been called while loading; don't overwrite its status.
+            if (running.get()) _state.value = _state.value.copy(status = Status.RUNNING)
             // Silence = no change in the recognised text, counted in audio time. Background noise
             // in a café is never quiet, so the text is a better signal than loudness.
             val autoStopSamples = autoStopSec.toLong() * SR
@@ -119,6 +138,14 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
             var autoStopped = false
             var pauseReached = 0L
             val pauses = PauseFormatter(spaceAfterMs * SR / 1000L, lineAfterMs * SR / 1000L)
+            val stopNoise = StopNoise((ViewConfiguration.getLongPressTimeout() + 300L) * SR / 1000)
+            // A resumed session goes on below its earlier text.
+            val joint = if (lineAfterMs > 0) "\n" else "  "
+            fun afterEarlier(text: String, partial: String = "") = when {
+                resumed == null -> text
+                text.isEmpty() && partial.isEmpty() -> resumed.text
+                else -> resumed.text + joint + text
+            }
             while (running.get() || queue.isNotEmpty()) {
                 val piece = queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
                 var cap = engine.accept(piece)
@@ -131,27 +158,33 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
                     pauses.onSilence(it.final, step)
                     pauseReached = step
                 }
+                stopNoise.onText(cap.final, cap.partial, piece.size)
                 if (autoStopSamples > 0 && sinceChange >= autoStopSamples && running.get()) {
                     autoStopped = true
                     running.set(false)
                 }
-                val shown = pauses.format(cap.final)
+                val noise = StopNoise.isBareVowel(cap.final + cap.partial)
+                val shown = if (noise) "" else pauses.format(cap.final)
+                val partial = if (noise) "" else if (shown.lastOrNull()?.isWhitespace() == true) cap.partial.trimStart() else cap.partial
                 val st = _state.value
                 _state.value = st.copy(
-                    final = shown, partial = if (shown.lastOrNull()?.isWhitespace() == true) cap.partial.trimStart() else cap.partial,
+                    final = afterEarlier(shown, partial), partial = partial,
                     elapsedSec = ((SystemClock.elapsedRealtime() - t0) / 1000).toInt(),
                     lagMs = queue.size * PIECE * 1000 / SR,
                     level = level.get() / 1000f,
                 )
             }
             capture.join()
-            val text = pauses.format(engine.finish()).trimEnd()
+            val text = afterEarlier(pauses.format(stopNoise.clean(engine.finish())).trimEnd())
             val dur = ((SystemClock.elapsedRealtime() - t0) / 1000).toInt()
-            history.save(startedAt, dur, text)
+            save(startedAt, dur, text)
             _state.value = _state.value.copy(status = Status.IDLE, final = text, partial = "", lagMs = 0, level = 0f, elapsedSec = dur, autoStopped = autoStopped)
         } catch (t: Throwable) {
             Log.e("Captions", "engine failed", t)
-            _state.value = _state.value.copy(status = Status.ERROR, error = t.message ?: t.javaClass.simpleName)
+            // Keep what was already captioned.
+            val st = _state.value
+            runCatching { save(startedAt, st.elapsedSec, (st.final + st.partial).trimEnd()) }
+            _state.value = st.copy(status = Status.ERROR, final = st.final + st.partial, partial = "", level = 0f, error = t.message ?: t.javaClass.simpleName)
         } finally {
             running.set(false)
             ns?.release()
@@ -186,5 +219,7 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
     companion object {
         const val SR = 16000
         const val PIECE = 1600 // 100 ms
+        /** Starting again this soon after stopping keeps the text on screen and carries on with it. */
+        const val RESUME_MS = 5000L
     }
 }

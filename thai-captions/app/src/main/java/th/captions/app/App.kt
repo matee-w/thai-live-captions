@@ -6,6 +6,7 @@ import th.captions.app.data.FontStore
 import th.captions.app.data.History
 import th.captions.app.data.ModelManager
 import th.captions.app.data.Settings
+import java.io.File
 
 class App : Application() {
     lateinit var settings: Settings; private set
@@ -17,7 +18,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         settings = Settings(this)
-        history = History(this)
+        history = History(File(filesDir, "sessions")).apply { prune() }
         models = ModelManager(this)
         fonts = FontStore(this)
         engine = CaptionEngine(this, models.root, history)

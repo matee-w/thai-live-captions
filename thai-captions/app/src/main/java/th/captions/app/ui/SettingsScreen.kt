@@ -122,6 +122,7 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, o
                 Choice(listOf(2 to "2", 4 to "4"), settings.threads) { settings.updateThreads(it) }
             }
             Section(stringResource(R.string.about)) {
+                Text(stringResource(R.string.designed_by, "Matee Witawasiri"), fontSize = 18.sp, color = fg)
                 Text(stringResource(R.string.about_text), fontSize = 16.sp, color = fg)
             }
         }
