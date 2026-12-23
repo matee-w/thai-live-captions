@@ -1,6 +1,7 @@
 package th.captions.app.asr
 
 import ai.onnxruntime.OrtSession
+import ai.onnxruntime.OrtException
 import java.io.File
 import kotlin.math.ln
 import kotlin.math.max
@@ -17,10 +18,13 @@ import kotlin.math.sqrt
  *
  * Files in [dir]: [encoder], [decoder], [vocab] (a SentencePiece .model, or .txt lines of "piece id")
  */
-class RedecodeAsr(dir: File, encoder: String, decoder: String, vocab: String, threads: Int, private val maxSegSec: Double = 8.0) : Recognizer {
+class RedecodeAsr(
+    dir: File, encoder: String, decoder: String, vocab: String, private val threads: Int,
+    private val accelerator: Accelerator? = null, private val maxSegSec: Double = 8.0,
+) : Recognizer {
     private val chunkSamples = 16640 // 1.04 s
 
-    private val enc = Ort.session(File(dir, encoder), threads)
+    private val encFile = File(dir, encoder)
     private val dec = Ort.session(File(dir, decoder), threads)
     private val pieces = File(dir, vocab).let { f ->
         if (f.extension == "txt") f.readLines().filter { it.isNotBlank() }.map { it.substringBeforeLast(' ') }.filter { it != "<blk>" }
@@ -35,6 +39,19 @@ class RedecodeAsr(dir: File, encoder: String, decoder: String, vocab: String, th
     private val window = FloatArray(NFFT).also { w ->
         val off = (NFFT - WIN) / 2
         for (i in 0 until WIN) w[off + i] = (0.5 - 0.5 * Math.cos(2.0 * Math.PI * i / (WIN - 1))).toFloat()
+    }
+
+    private var onGpu = false
+    private var enc: OrtSession
+
+    init {
+        val gpu = accelerator?.open(encFile, threads, GPU_DIMS) { session, sec, fixed ->
+            val r = java.util.Random(1)
+            val e = encode(session, FloatArray(sec * 16000) { (r.nextGaussian() * 0.05).toFloat() }, fixed)
+            FloatArray(e.d * e.valid) { e.data[it / e.valid * e.stride + it % e.valid] }
+        }
+        onGpu = gpu != null
+        enc = gpu ?: Ort.session(encFile, threads)
     }
 
     private val seg = FloatBuf()
@@ -154,18 +171,42 @@ class RedecodeAsr(dir: File, encoder: String, decoder: String, vocab: String, th
         return out to t
     }
 
-    private fun transcribe(audio: FloatArray): String {
-        if (audio.size < HOP * 2) return ""
-        val (feat, t) = features(audio)
-        val encOut = Ort.run(enc, mapOf(
-            "audio_signal" to Ort.f32(feat, 1, NMEL.toLong(), t.toLong()),
+    /** [d] channels of [stride] frames each, of which the first [valid] are speech and the rest padding. */
+    private class Encoded(val data: FloatArray, val d: Int, val stride: Int, val valid: Int)
+
+    /** [fixed]: pad with silence to the one size the GPU session takes. */
+    private fun encode(session: OrtSession, audio: FloatArray, fixed: Boolean): Encoded {
+        var (feat, t) = features(audio)
+        val width = if (fixed) GPU_FRAMES else t
+        if (t > width) throw OrtException("Segment of $t frames is too long for the GPU")
+        if (width > t) {
+            val short = feat
+            feat = FloatArray(NMEL * width)
+            for (m in 0 until NMEL) short.copyInto(feat, m * width, m * t, (m + 1) * t)
+        }
+        val out = Ort.run(session, mapOf(
+            "audio_signal" to Ort.f32(feat, 1, NMEL.toLong(), width.toLong()),
             "length" to Ort.i64(longArrayOf(t.toLong()), 1),
         ))
-        val (e, eShape) = encOut[0]
-        val d = eShape[1].toInt()
-        val tt = eShape[2].toInt()
-        val valid = encOut.getOrNull(1)?.first?.firstOrNull()?.toInt()?.coerceAtMost(tt) ?: tt
-        return decodeTransducer(e, d, tt, valid)
+        val (data, shape) = out[0]
+        val stride = shape[2].toInt()
+        return Encoded(data, shape[1].toInt(), stride, out.getOrNull(1)?.first?.firstOrNull()?.toInt()?.coerceAtMost(stride) ?: stride)
+    }
+
+    private fun transcribe(audio: FloatArray): String {
+        if (audio.size < HOP * 2) return ""
+        val encOut = try {
+            encode(enc, audio, onGpu)
+        } catch (e: OrtException) {
+            if (!onGpu) throw e
+            // The GPU gave up in the middle of a conversation: carry on with the CPU.
+            accelerator?.failed()
+            onGpu = false
+            enc.close()
+            enc = Ort.session(encFile, threads)
+            encode(enc, audio, false)
+        }
+        return decodeTransducer(encOut.data, encOut.d, encOut.stride, encOut.valid)
     }
 
     /** Greedy decoding. TDT predicts how many frames to jump after the token scores; RNNT has no such scores. */
@@ -210,6 +251,10 @@ class RedecodeAsr(dir: File, encoder: String, decoder: String, vocab: String, th
         const val PAUSE_TAIL = 4800 // 0.3 s
         const val QUIET = 0.02f     // -34 dB
         const val QUIET_MAX = 48000 // 3 s; anything longer is always decoded
+        /** Room for the longest segment: 8 s, plus up to 1.04 s and one buffer until it is next decoded. */
+        const val GPU_FRAMES = 928
+        /** The open input sizes of the OpenThai encoder, as its file names them. */
+        val GPU_DIMS = mapOf("audio_signal_dynamic_axes_1" to 1L, "audio_signal_dynamic_axes_2" to GPU_FRAMES.toLong(), "length_dynamic_axes_1" to 1L)
         const val FRAME = 1280      // one encoder frame: 80 ms
         const val NFFT = 512; const val WIN = 400; const val HOP = 160; const val NMEL = 80
         private val GUARD = Math.pow(2.0, -24.0).toFloat()

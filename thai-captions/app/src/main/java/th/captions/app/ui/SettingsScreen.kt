@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import th.captions.app.R
+import th.captions.app.asr.Accelerator
 import th.captions.app.asr.ModelId
 import th.captions.app.data.CaptionFont
 import th.captions.app.data.CaptionTheme
@@ -24,7 +25,7 @@ import th.captions.app.data.Orientation
 import th.captions.app.data.Settings
 
 @Composable
-fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, onBack: () -> Unit, onLanguageChanged: () -> Unit) {
+fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, accelerator: Accelerator, onBack: () -> Unit, onLanguageChanged: () -> Unit) {
     val fg = MaterialTheme.colorScheme.onBackground
     val ctx = LocalContext.current
     val captionFont = rememberCaptionFont(settings, fonts)
@@ -120,7 +121,22 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, o
                 Switch(checked = settings.noiseSuppression, onCheckedChange = { settings.updateNoiseSuppression(it) })
             }
             Section(stringResource(R.string.threads), stringResource(R.string.threads_desc)) {
-                Choice(listOf(2 to "2", 4 to "4"), settings.threads) { settings.updateThreads(it) }
+                val cores = Runtime.getRuntime().availableProcessors()
+                Choice(listOf(2, 4, 6).filter { it < cores || it == settings.threads }.map { it to "$it" } + (0 to stringResource(R.string.threads_all, cores)),
+                    settings.threads) { settings.updateThreads(it) }
+            }
+            Section(stringResource(R.string.gpu), stringResource(R.string.gpu_desc)) {
+                val capable = settings.model.gpuCapable
+                Switch(checked = settings.gpu, onCheckedChange = { on -> if (on) accelerator.forget(); settings.updateGpu(on) })
+                val r = accelerator.result
+                if (settings.gpu) Text(
+                    when {
+                        !capable -> stringResource(R.string.gpu_not_for_model)
+                        r.outcome == Accelerator.Outcome.UNTESTED -> stringResource(R.string.gpu_untested)
+                        r.outcome == Accelerator.Outcome.GPU -> stringResource(R.string.gpu_in_use, r.gpuMs, r.cpuMs)
+                        r.outcome == Accelerator.Outcome.SLOWER -> stringResource(R.string.gpu_slower, r.gpuMs, r.cpuMs)
+                        else -> stringResource(R.string.gpu_failed)
+                    }, fontSize = 16.sp, color = fg)
             }
             Section(stringResource(R.string.about)) {
                 Text(stringResource(R.string.designed_by, "Matee Witawasiri"), fontSize = 18.sp, color = fg)

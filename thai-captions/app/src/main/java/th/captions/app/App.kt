@@ -1,6 +1,7 @@
 package th.captions.app
 
 import android.app.Application
+import th.captions.app.asr.Accelerator
 import th.captions.app.audio.CaptionEngine
 import th.captions.app.data.FontStore
 import th.captions.app.data.History
@@ -13,6 +14,7 @@ class App : Application() {
     lateinit var history: History; private set
     lateinit var models: ModelManager; private set
     lateinit var engine: CaptionEngine; private set
+    lateinit var accelerator: Accelerator; private set
     lateinit var fonts: FontStore; private set
 
     override fun onCreate() {
@@ -21,9 +23,11 @@ class App : Application() {
         history = History(File(filesDir, "sessions")).apply { prune() }
         models = ModelManager(this).apply { removeUnused() }
         fonts = FontStore(this)
-        engine = CaptionEngine(this, models.root, history)
+        accelerator = Accelerator(this)
+        engine = CaptionEngine(this, models.root, history, accelerator)
     }
 
-    fun startCaptions() = engine.start(settings.model, settings.inputId, settings.noiseSuppression, settings.threads,
+    fun startCaptions() = engine.start(settings.model, settings.inputId, settings.noiseSuppression,
+        settings.threads.takeIf { it > 0 } ?: Runtime.getRuntime().availableProcessors(), settings.gpu,
         settings.autoStopSec, settings.spaceAfterMs, settings.lineAfterMs)
 }

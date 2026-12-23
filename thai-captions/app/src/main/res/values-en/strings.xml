@@ -29,7 +29,7 @@
     <string name="noise_suppression">Android noise suppression</string>
     <string name="noise_suppression_desc">Try it on and off to see whether it helps in noisy places</string>
     <string name="threads">CPU threads</string>
-    <string name="threads_desc">4 is fastest; fewer saves battery</string>
+    <string name="threads_desc">4 is recommended. All cores may be faster or slower depending on the device, and use more battery</string>
     <string name="about">About</string>
     <string name="about_text">All Thai speech recognition runs on this device. Nothing is sent anywhere and no audio is saved.
 
@@ -103,4 +103,12 @@ Models: Paxa PoopeyASR by Paxa Labs (CC-BY-SA-4.0, ONNX export by PyThaiNLP) · 
     <string name="delete_all_confirm">Delete all transcripts (%1$d)?</string>
     <string name="delete_all_warning">This can’t be undone</string>
     <string name="auto_stopped_short">Auto-stopped</string>
+    <string name="threads_all">All (%1$d)</string>
+    <string name="gpu">Use the GPU if available</string>
+    <string name="gpu_desc">Works with OpenThai only. The app compares it with the CPU first and uses the GPU only if it is faster</string>
+    <string name="gpu_not_for_model">The selected model can’t use the GPU, so the CPU is used</string>
+    <string name="gpu_untested">Will be tested the next time captions start. That first start takes longer</string>
+    <string name="gpu_in_use">Using the GPU: %1$d ms, against %2$d ms on the CPU</string>
+    <string name="gpu_slower">Using the CPU, which is faster: GPU %1$d ms, CPU %2$d ms</string>
+    <string name="gpu_failed">Using the CPU: this device’s GPU can’t run this model</string>
 </resources>

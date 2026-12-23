@@ -22,9 +22,12 @@ interface Recognizer : AutoCloseable {
 enum class ModelId(val dirName: String) {
     PAXA_INT8("paxa"), OPENTHAI_EDGE("openthai-edge"), PRUKSA("pruksa");
 
-    fun create(modelsDir: File, threads: Int): Recognizer = when (this) {
+    /** Whether the GPU can take over any real work; see [Accelerator]. */
+    val gpuCapable get() = this == OPENTHAI_EDGE
+
+    fun create(modelsDir: File, threads: Int, accelerator: Accelerator? = null): Recognizer = when (this) {
         PAXA_INT8 -> PaxaAsr(File(modelsDir, dirName), "int8", threads)
-        OPENTHAI_EDGE -> RedecodeAsr(File(modelsDir, dirName), "encoder.onnx", "decoder_joint.onnx", "tokenizer.model", threads)
+        OPENTHAI_EDGE -> RedecodeAsr(File(modelsDir, dirName), "encoder.onnx", "decoder_joint.onnx", "tokenizer.model", threads, accelerator)
         PRUKSA -> RedecodeAsr(File(modelsDir, dirName), "encoder_int8.onnx", "decoder_joint_int8.onnx", "tokens.txt", threads)
     }
 }

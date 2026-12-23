@@ -33,6 +33,7 @@ adb push ../asr-bench/models/paxa /sdcard/Android/data/th.captions.app/files/mod
 | Model setup: imported from adb or downloaded once, sizes checked | `data/ModelManager.kt` |
 | Three models, chosen in Settings: **Paxa int8** (default), **OpenThai 2.1 Edge** (141 MB) and **Pruksa v3.0** (663 MB, most accurate, slow on older tablets). The last two re-decode every 1.04 s, or less often on a slow device | `asr/Recognizer.kt`, `asr/RedecodeAsr.kt` |
 | Tap anywhere to start, press and hold anywhere to stop (a stray tap while running only shows the hint). A coloured status bar (inside the toolbar in landscape) shows listening / loading / stopped / error, elapsed time, a mic level meter and why it stopped; optional auto-start when the app opens | `ui/CaptionScreen.kt`, `MainActivity.kt` |
+| CPU cores (2, 4, 6 or all) and an optional GPU switch. The GPU (through NNAPI) is used only for OpenThai, and only if a test on the device shows it is faster than the CPU and gives the same result | `asr/Accelerator.kt` |
 | Caption font: system, Sarabun, Noto Sans Thai Looped, Kanit, Prompt (bundled, SIL OFL 1.1), or import your own .ttf/.otf | `ui/Fonts.kt`, `data/FontStore.kt`, `res/font/`, `assets/licenses/` |
 | Auto-stop when no new words appear for 5/10/20/30 s (default 10; can be turned off) | `audio/CaptionEngine.kt` |
 | Pauses shape the text: 1 s without new words adds a space (two at most), 3 s starts a new line; both times can be changed or turned off in Settings | `audio/PauseFormatter.kt` |

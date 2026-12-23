@@ -26,7 +26,10 @@ class Settings(ctx: Context) {
     var language by mutableStateOf(prefs.getString("language", "th")!!); private set
     var inputId by mutableStateOf(prefs.getInt("inputId", -1)); private set
     var noiseSuppression by mutableStateOf(prefs.getBoolean("noiseSuppression", false)); private set
+    /** CPU cores for recognition; 0 = all of them. */
     var threads by mutableStateOf(prefs.getInt("threads", 4)); private set
+    /** Use the GPU where it helps; see Accelerator. */
+    var gpu by mutableStateOf(prefs.getBoolean("gpu", false)); private set
     var model by mutableStateOf(enumPref("model", ModelId.PAXA_INT8)); private set
     /** Seconds without new speech before captions stop by themselves; 0 = never. */
     var autoStopSec by mutableStateOf(prefs.getInt("autoStopSec", 10)); private set
@@ -49,6 +52,7 @@ class Settings(ctx: Context) {
     fun updateInput(v: Int) { inputId = v; prefs.edit().putInt("inputId", v).apply() }
     fun updateNoiseSuppression(v: Boolean) { noiseSuppression = v; prefs.edit().putBoolean("noiseSuppression", v).apply() }
     fun updateThreads(v: Int) { threads = v; prefs.edit().putInt("threads", v).apply() }
+    fun updateGpu(v: Boolean) { gpu = v; prefs.edit().putBoolean("gpu", v).apply() }
     fun updateModel(v: ModelId) { model = v; prefs.edit().putString("model", v.name).apply() }
     fun updateSpaceAfter(ms: Int) { spaceAfterMs = ms; prefs.edit().putInt("spaceAfterMs", ms).apply() }
     fun updateLineAfter(ms: Int) { lineAfterMs = ms; prefs.edit().putInt("lineAfterMs", ms).apply() }

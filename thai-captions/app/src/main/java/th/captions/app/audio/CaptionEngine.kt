@@ -14,6 +14,7 @@ import android.util.Log
 import android.view.ViewConfiguration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import th.captions.app.asr.Accelerator
 import th.captions.app.asr.ModelId
 import th.captions.app.asr.Recognizer
 import th.captions.app.data.History
@@ -42,12 +43,12 @@ data class CaptionState(
  * Mic → Paxa streaming → captions. Capture and recognition run on two threads joined by a queue,
  * so a slow step never drops audio; the queue length is shown as lag.
  */
-class CaptionEngine(private val ctx: Context, private val modelsDir: File, private val history: History) {
+class CaptionEngine(private val ctx: Context, private val modelsDir: File, private val history: History, private val accelerator: Accelerator) {
     private val _state = MutableStateFlow(CaptionState())
     val state: StateFlow<CaptionState> = _state
 
     private var asr: Recognizer? = null
-    private var asrKey: Pair<ModelId, Int>? = null
+    private var asrKey: Triple<ModelId, Int, Boolean>? = null
     private val running = AtomicBoolean(false)
     private var worker: Thread? = null
 
@@ -55,14 +56,14 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
     private class Previous(val startedAt: Date, val durationSec: Int, val text: String, val endedAt: Long)
     @Volatile private var previous: Previous? = null
 
-    fun start(model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int, spaceAfterMs: Int, lineAfterMs: Int) {
+    fun start(model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, gpu: Boolean, autoStopSec: Int, spaceAfterMs: Int, lineAfterMs: Int) {
         if (worker?.isAlive == true) return
         running.set(true)
         // A transcript deleted from the history must not come back, so then this is a new session.
         val resumed = previous?.takeIf { SystemClock.elapsedRealtime() - it.endedAt <= RESUME_MS && history.exists(it.startedAt) }
         previous = null
         _state.value = CaptionState(status = Status.LOADING, final = resumed?.text.orEmpty(), elapsedSec = resumed?.durationSec ?: 0)
-        worker = Thread({ run(resumed, model, inputId, noiseSuppression, threads, autoStopSec, spaceAfterMs, lineAfterMs) }, "captions").apply { start() }
+        worker = Thread({ run(resumed, model, inputId, noiseSuppression, threads, gpu && model.gpuCapable, autoStopSec, spaceAfterMs, lineAfterMs) }, "captions").apply { start() }
     }
 
     fun stop() {
@@ -82,17 +83,17 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
     }
 
     @SuppressLint("MissingPermission")
-    private fun run(resumed: Previous?, model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, autoStopSec: Int, spaceAfterMs: Int, lineAfterMs: Int) {
+    private fun run(resumed: Previous?, model: ModelId, inputId: Int, noiseSuppression: Boolean, threads: Int, gpu: Boolean, autoStopSec: Int, spaceAfterMs: Int, lineAfterMs: Int) {
         val am = ctx.getSystemService(AudioManager::class.java)
         var rec: AudioRecord? = null
         var ns: NoiseSuppressor? = null
         var bt = false
         val startedAt = resumed?.startedAt ?: Date()
         try {
-            val key = model to threads
+            val key = Triple(model, threads, gpu)
             val engine = asr?.takeIf { asrKey == key } ?: run {
                 asr?.close(); asr = null
-                model.create(modelsDir, threads).also { asr = it; asrKey = key }
+                model.create(modelsDir, threads, accelerator.takeIf { gpu }).also { asr = it; asrKey = key }
             }
             engine.reset()
 

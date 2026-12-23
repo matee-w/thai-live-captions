@@ -1,20 +1,32 @@
 package th.captions.app.asr
 
 import ai.onnxruntime.*
+import ai.onnxruntime.providers.NNAPIFlags
 import java.io.File
 import java.nio.FloatBuffer
 import java.nio.IntBuffer
 import java.nio.LongBuffer
+import java.util.EnumSet
 
 object Ort {
     val env: OrtEnvironment = OrtEnvironment.getEnvironment()
 
-    fun session(file: File, threads: Int): OrtSession {
+    fun session(file: File, threads: Int): OrtSession = session(file, threads) {}
+
+    /** Opens [file] through NNAPI, which needs every input size fixed: [dims] gives the ones the model leaves open. */
+    fun nnapiSession(file: File, threads: Int, dims: Map<String, Long>): OrtSession = session(file, threads) {
+        dims.forEach { (name, size) -> setSymbolicDimensionValue(name, size) }
+        // What the GPU cannot do goes to ONNX Runtime's own CPU code, which is faster than NNAPI's.
+        addNnapi(EnumSet.of(NNAPIFlags.CPU_DISABLED, NNAPIFlags.USE_FP16))
+    }
+
+    private fun session(file: File, threads: Int, more: OrtSession.SessionOptions.() -> Unit): OrtSession {
         require(file.exists()) { "Missing model file: ${file.absolutePath}" }
         val opts = OrtSession.SessionOptions().apply {
             setIntraOpNumThreads(threads)
             setInterOpNumThreads(1)
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            more()
         }
         return env.createSession(file.absolutePath, opts)
     }

@@ -29,7 +29,7 @@
     <string name="noise_suppression">ลดเสียงรบกวนของ Android</string>
     <string name="noise_suppression_desc">ลองเปิดและปิดเพื่อดูว่าช่วยในที่เสียงดังหรือไม่</string>
     <string name="threads">จำนวนแกนประมวลผล</string>
-    <string name="threads_desc">4 แกนเร็วที่สุด ลดลงเพื่อประหยัดแบตเตอรี่</string>
+    <string name="threads_desc">แนะนำ 4 แกน ใช้ทั้งหมดอาจเร็วขึ้นหรือช้าลงแล้วแต่เครื่อง และใช้แบตเตอรี่มากขึ้น</string>
     <string name="about">เกี่ยวกับ</string>
     <string name="about_text">รู้จำเสียงภาษาไทยบนเครื่องทั้งหมด ไม่ส่งข้อมูลออกนอกเครื่อง และไม่บันทึกเสียง
 
@@ -103,4 +103,12 @@
     <string name="delete_all_confirm">ล้างประวัติทั้งหมด %1$d รายการหรือไม่</string>
     <string name="delete_all_warning">ลบแล้วกู้คืนไม่ได้</string>
     <string name="auto_stopped_short">หยุดอัตโนมัติ</string>
+    <string name="threads_all">ทั้งหมด (%1$d)</string>
+    <string name="gpu">ใช้ GPU ถ้ามี</string>
+    <string name="gpu_desc">ใช้ได้กับ OpenThai เท่านั้น แอปจะทดสอบเทียบกับ CPU ก่อน แล้วใช้ GPU เฉพาะเมื่อเร็วกว่า</string>
+    <string name="gpu_not_for_model">โมเดลที่เลือกอยู่ใช้ GPU ไม่ได้ จึงใช้ CPU</string>
+    <string name="gpu_untested">จะทดสอบเมื่อเริ่มคำบรรยายครั้งถัดไป ครั้งแรกจะโหลดนานขึ้น</string>
+    <string name="gpu_in_use">กำลังใช้ GPU: %1$d ms เทียบกับ CPU %2$d ms</string>
+    <string name="gpu_slower">ใช้ CPU เพราะเร็วกว่า: GPU %1$d ms, CPU %2$d ms</string>
+    <string name="gpu_failed">ใช้ CPU เพราะ GPU ของเครื่องนี้ใช้กับโมเดลนี้ไม่ได้</string>
 </resources>
