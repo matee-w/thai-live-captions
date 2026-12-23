@@ -52,7 +52,7 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, a
                 Choice(listOf(
                     ModelId.PAXA_INT8 to label(ModelId.PAXA_INT8, R.string.model_paxa),
                     ModelId.OPENTHAI_EDGE to label(ModelId.OPENTHAI_EDGE, R.string.model_openthai),
-                    ModelId.PRUKSA to label(ModelId.PRUKSA, R.string.model_pruksa),
+                    ModelId.VISAI to label(ModelId.VISAI, R.string.model_visai),
                 ), settings.model) { settings.updateModel(it) }
             }
             Section(stringResource(R.string.auto_stop), stringResource(R.string.auto_stop_desc)) {

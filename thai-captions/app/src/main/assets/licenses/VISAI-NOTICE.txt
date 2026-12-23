@@ -1,0 +1,13 @@
+VISAI OpenSpeech Streaming (research preview)
+By VISAI AI (https://visai.ai)
+https://huggingface.co/VISAI-AI/visai-openspeech-streaming-flash-preview
+Technical report: https://arxiv.org/abs/2611.41102
+
+Licensed under the Creative Commons Attribution-ShareAlike 4.0 International
+License (CC-BY-SA-4.0): https://creativecommons.org/licenses/by-sa/4.0/
+
+The app downloads the version that PyThaiNLP quantized to 8 bits:
+https://huggingface.co/pythainlp/pythaiasr-visai-openspeech-streaming-flash-preview-onnx
+
+The app's streaming code is adapted from
+https://github.com/visai-ai/visai-openspeech-inference-server

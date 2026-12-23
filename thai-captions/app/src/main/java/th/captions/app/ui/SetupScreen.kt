@@ -44,7 +44,7 @@ fun SetupScreen(models: ModelManager, id: ModelId, onReady: () -> Unit, onCancel
         Text(stringResource(R.string.setup_body, stringResource(when (id) {
             ModelId.PAXA_INT8 -> R.string.model_paxa
             ModelId.OPENTHAI_EDGE -> R.string.model_openthai
-            ModelId.PRUKSA -> R.string.model_pruksa
+            ModelId.VISAI -> R.string.model_visai
         }), models.sizeMb(id)), fontSize = 20.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.widthIn(max = 640.dp))
         Spacer(Modifier.height(32.dp))
         val p = progress

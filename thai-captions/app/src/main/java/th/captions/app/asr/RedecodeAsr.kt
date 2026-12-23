@@ -9,14 +9,14 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * NeMo FastConformer transducers exported to ONNX without streaming caches: OpenThai 2.1 ASR Edge (TDT)
- * and Genius-Tree Pruksa v3.0 (RNNT). Both take 80 log-mel features and give one frame per 80 ms.
+ * OpenThai 2.1 ASR Edge: a NeMo FastConformer TDT transducer exported to ONNX without streaming caches.
+ * It takes 80 log-mel features and gives one frame per 80 ms.
  *
  * Without caches this runs "re-decode" pseudo-streaming: the whole current segment (up to [maxSegSec])
  * is re-encoded and re-decoded every 1.04 s, or less often when the device is too slow for that.
  * When the segment hits the cap, or speech pauses, its text is committed and a new segment starts.
  *
- * Files in [dir]: [encoder], [decoder], [vocab] (a SentencePiece .model, or .txt lines of "piece id")
+ * Files in [dir]: [encoder], [decoder], [vocab] (a SentencePiece .model)
  */
 class RedecodeAsr(
     dir: File, encoder: String, decoder: String, vocab: String, private val threads: Int,
@@ -26,10 +26,7 @@ class RedecodeAsr(
 
     private val encFile = File(dir, encoder)
     private val dec = Ort.session(File(dir, decoder), threads)
-    private val pieces = File(dir, vocab).let { f ->
-        if (f.extension == "txt") f.readLines().filter { it.isNotBlank() }.map { it.substringBeforeLast(' ') }.filter { it != "<blk>" }
-        else SentencePiece.load(f)
-    }
+    private val pieces = SentencePiece.load(File(dir, vocab))
     private val blank = pieces.size
     private val stateShape1 = Ort.inputShape(dec, "input_states_1")
     private val stateShape2 = Ort.inputShape(dec, "input_states_2")
@@ -209,7 +206,7 @@ class RedecodeAsr(
         return decodeTransducer(encOut.data, encOut.d, encOut.stride, encOut.valid)
     }
 
-    /** Greedy decoding. TDT predicts how many frames to jump after the token scores; RNNT has no such scores. */
+    /** Greedy decoding. After the token scores come the scores for how many frames to jump. */
     private fun decodeTransducer(e: FloatArray, d: Int, tt: Int, valid: Int): String {
         var s1 = FloatArray(stateShape1.fold(1L) { a, b -> a * b }.toInt())
         var s2 = FloatArray(stateShape2.fold(1L) { a, b -> a * b }.toInt())

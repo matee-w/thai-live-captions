@@ -98,12 +98,12 @@ class ModelManager(private val ctx: Context) {
                     "encoder.onnx" to 115_283_854L,
                 ),
             ),
-            ModelId.PRUKSA to Spec(
-                "https://huggingface.co/geniustree/pruksa/resolve/93b82e508fd9ede460cafc64e3742362cc2be490/onnx_int8",
+            ModelId.VISAI to Spec(
+                "https://huggingface.co/pythainlp/pythaiasr-visai-openspeech-streaming-flash-preview-onnx/resolve/b35abbf0f09cd01d791ca58be16138ba3caad6d6",
                 linkedMapOf(
-                    "tokens.txt" to 31_888L,
-                    "decoder_joint_int8.onnx" to 10_309_883L,
-                    "encoder_int8.onnx" to 652_467_408L,
+                    "tokenizer.model" to 437_113L,
+                    "frontend.fp32.onnx" to 1_147_710L,
+                    "encoder_chunk_c14.int8.onnx" to 266_346_058L,
                 ),
             ),
         )
