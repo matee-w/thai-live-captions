@@ -139,6 +139,7 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
             var autoStopped = false
             var pauseReached = 0L
             val pauses = PauseFormatter(spaceAfterMs * SR / 1000L, lineAfterMs * SR / 1000L)
+            val quiet = QuietCheck()
             val stopNoise = StopNoise((ViewConfiguration.getLongPressTimeout() + 300L) * SR / 1000)
             // A resumed session goes on below its earlier text.
             val joint = if (lineAfterMs > 0) "\n" else "  "
@@ -150,11 +151,15 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
             while (running.get() || queue.isNotEmpty()) {
                 val piece = queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
                 var cap = engine.accept(piece)
+                quiet.add(piece)
                 val now = cap.final + cap.partial
                 if (now != lastText) { lastText = now; sinceChange = 0; pauseReached = 0 } else sinceChange += piece.size
+                for (g in engine.gaps) if (quiet.isPause(g.samples, g.behind, over = true)) pauses.onSilence(cap.final.take(g.pos), g.samples)
                 // Word times are exact where the model has them; otherwise go by unchanged text.
                 val step = pauses.nextStep(pauseReached)
-                if ((engine.silence ?: sinceChange) >= step) engine.confirmSilence(step)?.let {
+                val silence = engine.silence
+                val paused = if (silence == null) sinceChange >= step else silence >= step && quiet.isPause(silence, engine.undecoded)
+                if (paused) engine.confirmSilence(step)?.let {
                     cap = it
                     pauses.onSilence(it.final, step)
                     pauseReached = step

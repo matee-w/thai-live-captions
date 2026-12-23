@@ -371,7 +371,13 @@ private fun CaptionPane(state: CaptionState, fontSp: Float, font: FontFamily?, c
         if (dragged) reading = true
         else if (reading && !idle) { delay(RESUME_FOLLOW_MS); reading = false }
     }
-    LaunchedEffect(scroll.maxValue, reading) { if (!reading) scroll.scrollTo(scroll.maxValue) }
+    LaunchedEffect(scroll.maxValue, reading) {
+        if (reading) return@LaunchedEffect
+        // Glide to a new line. From further back than one screen, jump most of the way first.
+        val near = scroll.maxValue - scroll.viewportSize
+        if (scroll.value < near) scroll.scrollTo(near)
+        scroll.animateScrollTo(scroll.maxValue, tween(500, easing = FastOutSlowInEasing))
+    }
 
     Box(modifier.background(colors.background).padding(horizontal = 32.dp, vertical = 16.dp)) {
         if (empty && idle) {

@@ -5,6 +5,9 @@ import java.io.File
 /** Finalised text plus provisional text that may still change. */
 data class Caption(val final: String, val partial: String)
 
+/** [samples] without a word at [pos] in the final text, up to [behind] samples before the newest audio. */
+data class Gap(val pos: Int, val samples: Long, val behind: Long)
+
 /** A streaming recognizer fed with 16 kHz mono audio of any length. */
 interface Recognizer : AutoCloseable {
     fun reset()
@@ -13,6 +16,8 @@ interface Recognizer : AutoCloseable {
     val silence: Long? get() = null
     /** Samples received that no text reflects yet, beyond the model's normal delay. */
     val undecoded: Long get() = 0
+    /** Silences between words finalised by the last [accept], for models that finalise several words at once. */
+    val gaps: List<Gap> get() = emptyList()
     /** If nobody has spoken for [min] samples, finalises all text and returns it; otherwise null. */
     fun confirmSilence(min: Long): Caption?
     /** Flush the tail and return the complete final text. */

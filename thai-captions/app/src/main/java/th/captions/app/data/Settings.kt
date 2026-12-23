@@ -34,7 +34,7 @@ class Settings(ctx: Context) {
     /** Seconds without new speech before captions stop by themselves; 0 = never. */
     var autoStopSec by mutableStateOf(prefs.getInt("autoStopSec", 10)); private set
     /** Silence before a space, and before a new line, in the captions. 0 = off. */
-    var spaceAfterMs by mutableStateOf(prefs.getInt("spaceAfterMs", 1000)); private set
+    var spaceAfterMs by mutableStateOf(prefs.getInt("spaceAfterMs", 500)); private set
     var lineAfterMs by mutableStateOf(prefs.getInt("lineAfterMs", 3000)); private set
     /** Minutes the screen stays awake after captions stop; 0 = sleep on the normal timeout right away. */
     var screenOnAfterMin by mutableStateOf(prefs.getInt("screenOnAfterMin", 5)); private set

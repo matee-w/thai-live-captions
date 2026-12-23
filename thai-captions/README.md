@@ -31,12 +31,12 @@ adb push ../asr-bench/models/paxa /sdcard/Android/data/th.captions.app/files/mod
 | Thai interface by default, English option | `res/values`, `res/values-en` |
 | Android noise suppression toggle (off by default) for A/B testing | Settings |
 | Model setup: imported from adb or downloaded once, sizes checked | `data/ModelManager.kt` |
-| Three models, chosen in Settings: **Paxa int8** (default), **OpenThai 2.1 Edge** (141 MB) and **VISAI OpenSpeech Streaming** (268 MB, also English and Chinese, reads 1.12 s at a time). OpenThai re-decodes every 1.04 s, or less often on a slow device | `asr/Recognizer.kt`, `asr/PaxaAsr.kt`, `asr/RedecodeAsr.kt`, `asr/VisaiAsr.kt` |
+| Three models, chosen in Settings: **Paxa int8** (default), **OpenThai 2.1 Edge** (141 MB) and **VISAI OpenSpeech Streaming** (268 MB, also English and Chinese, reads 1.12 s at a time and shows a preview in between, as often as the device can). OpenThai re-decodes every 1.04 s, or less often on a slow device | `asr/Recognizer.kt`, `asr/PaxaAsr.kt`, `asr/RedecodeAsr.kt`, `asr/VisaiAsr.kt` |
 | Tap anywhere to start, press and hold anywhere to stop (a stray tap while running only shows the hint). A coloured status bar (inside the toolbar in landscape) shows listening / loading / stopped / error, elapsed time, a mic level meter and why it stopped; optional auto-start when the app opens | `ui/CaptionScreen.kt`, `MainActivity.kt` |
 | CPU cores (2, 4, 6 or all) and an optional GPU switch. The GPU (through NNAPI) is used only for OpenThai, and only if a test on the device shows it is faster than the CPU and gives the same result | `asr/Accelerator.kt` |
 | Caption font: system, Sarabun, Noto Sans Thai Looped, Kanit, Prompt (bundled, SIL OFL 1.1), or import your own .ttf/.otf | `ui/Fonts.kt`, `data/FontStore.kt`, `res/font/`, `assets/licenses/` |
 | Auto-stop when no new words appear for 5/10/20/30 s (default 10; can be turned off) | `audio/CaptionEngine.kt` |
-| Pauses shape the text: 1 s without new words adds a space (two at most), 3 s starts a new line; both times can be changed or turned off in Settings | `audio/PauseFormatter.kt` |
+| Pauses shape the text: 0.5 s without new words adds a space (two at most), 3 s starts a new line; both times can be changed or turned off in Settings | `audio/PauseFormatter.kt` |
 | Starting again within 5 s of stopping keeps the text on screen and continues the same transcript | `audio/CaptionEngine.kt` |
 | The sound of the finger that stops captions is not shown as a stray "อะ" | `audio/StopNoise.kt` |
 | Rotation lock button in the toolbar: holds the current orientation, tap again to release (same setting as in Settings) | `ui/CaptionScreen.kt` |
