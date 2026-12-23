@@ -10,6 +10,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -57,6 +58,9 @@ private val BAR_LISTENING = Color(0xFF1B5E20)
 private val BAR_LOADING = Color(0xFFFFB300)
 private val BAR_ERROR = Color(0xFFC62828)
 private val AMBER = Color(0xFFFFC107)
+
+/** How long after a drag the captions go back to following the newest line. */
+private const val RESUME_FOLLOW_MS = 5000L
 
 /**
  * Captions with one gesture model: tap anywhere to start, press and hold anywhere to stop.
@@ -288,9 +292,18 @@ private fun MicPicker(app: App, enabled: Boolean) {
 @Composable
 private fun CaptionPane(state: CaptionState, fontSp: Float, font: FontFamily?, colors: CaptionColors, modifier: Modifier) {
     val scroll = rememberScrollState()
-    LaunchedEffect(scroll) { snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(it) } }
     val empty = state.final.isEmpty() && state.partial.isEmpty()
     val idle = state.status == Status.IDLE || state.status == Status.ERROR
+
+    // Follow the newest line. Dragging pauses that so earlier text can be read; it resumes shortly
+    // after the finger lifts. A drag cancels a scroll in progress, so each change starts a new one.
+    val dragged by scroll.interactionSource.collectIsDraggedAsState()
+    var reading by remember { mutableStateOf(false) }
+    LaunchedEffect(dragged, idle) {
+        if (dragged) reading = true
+        else if (reading && !idle) { delay(RESUME_FOLLOW_MS); reading = false }
+    }
+    LaunchedEffect(scroll.maxValue, reading) { if (!reading) scroll.scrollTo(scroll.maxValue) }
 
     Box(modifier.background(colors.background).padding(horizontal = 32.dp, vertical = 16.dp)) {
         if (empty && idle) {
