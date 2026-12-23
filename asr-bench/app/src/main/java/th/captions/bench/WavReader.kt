@@ -6,10 +6,11 @@ import java.nio.ByteOrder
 
 /** Reads a PCM16 WAV file and returns mono float samples in [-1, 1] at 16 kHz. */
 object WavReader {
-    fun read16kMono(file: File): FloatArray {
-        val bytes = file.readBytes()
+    fun read16kMono(file: File): FloatArray = read16kMono(file.readBytes(), file.name)
+
+    fun read16kMono(bytes: ByteArray, name: String): FloatArray {
         val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        require(String(bytes, 0, 4) == "RIFF" && String(bytes, 8, 4) == "WAVE") { "Not a WAV file: ${file.name}" }
+        require(String(bytes, 0, 4) == "RIFF" && String(bytes, 8, 4) == "WAVE") { "Not a WAV file: $name" }
         var pos = 12
         var channels = 1
         var sampleRate = 16000
@@ -32,7 +33,7 @@ object WavReader {
             }
             pos += 8 + len + (len and 1)
         }
-        require(dataStart >= 0) { "No data chunk in ${file.name}" }
+        require(dataStart >= 0) { "No data chunk in $name" }
         require(bits == 16) { "Only 16-bit WAV is supported (bits=$bits)" }
         val frames = dataLen / (2 * channels)
         val mono = FloatArray(frames)

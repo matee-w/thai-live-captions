@@ -1,56 +1,41 @@
-# ASR Bench — Thai streaming speed test (Milestone 1)
+# ASR Bench: speed and accuracy test for the captions app's models
 
-Measures whether **Paxa PoopeyASR-50M** (int8 / int4) and **Typhoon ASR Edge** (int8) keep up with live speech on the Galaxy Tab S4.
+Runs **Paxa**, **OpenThai 2.1 Edge** and **VISAI OpenSpeech** on the device itself, with the captions app's own recogniser code (copied from `../thai-captions` at build time).
 
-## 1. Build
+## Use
+
+1. Install the APK, open **ASR Bench** and tap **ทดสอบทั้ง 3 โมเดล**. The first run downloads 465 MB of models.
+2. Leave the screen on until it says it is done (several minutes).
+3. Tap **ส่งผล** to share the results. They are also saved in `Android/data/th.captions.bench/files/results.txt`.
+
+Each model runs with 2 threads, 4 threads and all cores, then OpenThai once more on the GPU if the app's own test finds it faster than the CPU.
+
+To test your own recordings, put 16-bit PCM `.wav` files in `Android/data/th.captions.bench/files/wav/`, with the correct text in a `.txt` of the same name if you want the error rate.
+
+## Build
 
 ```bash
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 ./gradlew assembleRelease
 ```
+
 APK: `app/build/outputs/apk/release/app-release.apk` (arm64, signed with the debug key).
 
-## 2. Get the models (about 115 MB in total)
-
-From Hugging Face (PyThaiNLP ONNX exports, CC-BY-SA-4.0):
+With adb, optionally choosing models (`--es models paxa,openthai-edge,visai`) and threads:
 
 ```bash
-mkdir -p models/paxa models/typhoon
-P=https://huggingface.co/pythainlp/pythaiasr-paxa-poopeyasr-50m-onnx/resolve/main
-for f in front.fp32.onnx pos.fp32.onnx cut.fp32.onnx frame_encoder.int8.onnx syllable_reader.int8.onnx frame_encoder.int4.onnx syllable_reader.int4.onnx config.json; do curl -L -o models/paxa/$f $P/$f; done
-T=https://huggingface.co/pythainlp/pythaiasr-typhoon-asr-edge-streaming-onnx/resolve/main
-for f in encoder.int8.onnx decoder_joint.int8.onnx tokenizer.model config.json; do curl -L -o models/typhoon/$f $T/$f; done
+adb shell am start -n th.captions.bench/.MainActivity --es run all --es threads 4
 ```
-
-## 3. Install and copy files to the tablet
-
-Turn on USB debugging on the Tab S4, connect it by USB, then:
-
-```bash
-adb install -r app/build/outputs/apk/release/app-release.apk
-adb shell mkdir -p /sdcard/Android/data/th.captions.bench/files
-adb push models /sdcard/Android/data/th.captions.bench/files/
-adb push wav /sdcard/Android/data/th.captions.bench/files/
-```
-
-`wav/` holds your test clips: **16-bit PCM .wav**, mono or stereo, any sample rate (resampled to 16 kHz). Use 30–60 s clips of Thai speech, both quiet and café.
-
-## 4. Run
-
-- **Run all**: every model × threads 1/2/4 × every WAV. Results appear in the log (you can select and copy the text).
-- **Live mic**: speak and watch captions. On stop it reports RTF and **max backlog**. A backlog that keeps growing means the model can't keep up.
 
 ## Reading the results
 
-| Metric | Pass |
+| Column | Meaning |
 |---|---|
-| RTF (compute time ÷ audio time) | ≤ 0.5 |
-| p95 time per chunk | less than the chunk length (640 ms Paxa, 1040 ms Typhoon) |
-| Live max backlog | stays under about 1 s and doesn't grow |
-| PSS memory | comfortably under about 1 GB |
+| Keeps up | RTF at most 0.7 and never more than 1.5 s behind |
+| RTF | Computing time ÷ audio time. Lower is better |
+| p95 / Worst ms | Time of one model step |
+| Max lag s | How far a live session would have fallen behind |
+| Text every s | Average time between changes of the text |
+| CER % | Character error rate, without spaces and punctuation |
+| PSS MB | Peak memory of the test app |
 
-Notes:
-- **Typhoon Edge** is run as *re-decode pseudo-streaming*: every 1.04 s it re-encodes the whole current segment (up to 8 s). The ONNX export has no streaming caches, so this is a worst case for cost, not a fair estimate of what a cache-aware export would cost.
-- Paxa's streaming logic is a line-by-line port of PyThaiNLP's `PaxaPoopeyStream`. Its text should match the reference Python output on the same WAV, which is worth checking once.
-
-Model credits: Paxa PoopeyASR by Paxa Labs; Typhoon ASR by SCB 10X / Typhoon; ONNX exports by PyThaiNLP. All CC-BY-SA-4.0.
+The built-in audio is six clips of clear read speech from FLEURS (Google, CC-BY-4.0), run as one session. It says nothing about noisy places. Model credits are in the [main README](../README.md).

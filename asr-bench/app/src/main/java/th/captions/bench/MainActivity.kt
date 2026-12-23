@@ -1,180 +1,167 @@
 package th.captions.bench
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.pm.PackageManager
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
+import android.os.Build
 import android.os.Bundle
+import android.os.Debug
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
+import android.util.Log
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.LinearLayout.LayoutParams
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.*
+import th.captions.app.asr.Accelerator
+import th.captions.app.asr.ModelId
+import th.captions.app.data.ModelManager
 import java.io.File
 import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Benchmark screen.
- *  Models:  /sdcard/Android/data/th.captions.bench/files/models/{paxa,typhoon}/
- *  WAVs:    /sdcard/Android/data/th.captions.bench/files/wav/ (16 kHz PCM16 .wav files)
+ * Speed and accuracy test of the captions app's models on this device: one button downloads what is missing
+ * and runs everything. Results are also written to [resultsFile], line by line in case a run is cut short.
+ *
+ * With adb: am start -n th.captions.bench/.MainActivity --es run all [--es models visai,paxa] [--es threads 4,8]
  */
 class MainActivity : Activity() {
     private val ui = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var log: TextView
+    private lateinit var scroll: ScrollView
     private lateinit var live: TextView
-    private lateinit var modelSpin: Spinner
-    private lateinit var threadSpin: Spinner
-    private lateinit var wavSpin: Spinner
-    private lateinit var micBtn: Button
-    private val micRunning = AtomicBoolean(false)
+    private lateinit var runBtn: Button
+    private lateinit var models: ModelManager
 
-    private val modelsDir get() = File(getExternalFilesDir(null), "models")
+    private val resultsFile get() = File(getExternalFilesDir(null), "results.txt")
     private val wavDir get() = File(getExternalFilesDir(null), "wav")
+    private val ModelId.title get() = when (this) {
+        ModelId.PAXA_INT8 -> "Paxa"
+        ModelId.OPENTHAI_EDGE -> "OpenThai 2.1 Edge"
+        ModelId.VISAI -> "VISAI OpenSpeech"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        modelsDir.mkdirs(); wavDir.mkdirs()
+        // With the screen off the CPU slows down and the numbers mean nothing.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        models = ModelManager(this)
+        wavDir.mkdirs()
 
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 24, 24, 24); setBackgroundColor(Color.BLACK) }
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        modelSpin = spinner(Models.names)
-        threadSpin = spinner(listOf("1", "2", "4"), selected = 1)
-        wavSpin = spinner(wavFiles().map { it.name }.ifEmpty { listOf("(no wav)") })
-        val fileBtn = Button(this).apply { text = "Run WAV"; setOnClickListener { runWav() } }
-        val allBtn = Button(this).apply { text = "Run all"; setOnClickListener { runAll() } }
-        micBtn = Button(this).apply { text = "Live mic"; setOnClickListener { toggleMic() } }
-        listOf(label("Model"), modelSpin, label("Threads"), threadSpin, label("WAV"), wavSpin, fileBtn, allBtn, micBtn).forEach { row.addView(it) }
-        root.addView(HorizontalScrollView(this).apply { addView(row) })
+        runBtn = Button(this).apply { text = "ทดสอบทั้ง 3 โมเดล"; textSize = 20f; setOnClickListener { runAll() } }
+        val shareBtn = Button(this).apply { text = "ส่งผล"; textSize = 20f; setOnClickListener { share() } }
+        val row = LinearLayout(this).apply { addView(runBtn); addView(shareBtn) }
+        live = TextView(this).apply { textSize = 22f; setTextColor(Color.WHITE); setLines(3) }
+        log = TextView(this).apply { textSize = 14f; setTextColor(Color.rgb(170, 255, 170)); typeface = Typeface.MONOSPACE; setTextIsSelectable(true) }
+        scroll = ScrollView(this).apply { addView(log) }
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(24, 24, 24, 24); setBackgroundColor(Color.BLACK)
+            addView(row)
+            addView(live, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(scroll, LayoutParams(MATCH_PARENT, 0, 1f))
+        })
 
-        live = TextView(this).apply { textSize = 30f; setTextColor(Color.WHITE); minLines = 2 }
-        root.addView(live, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        log = TextView(this).apply { textSize = 13f; setTextColor(Color.rgb(170, 255, 170)); typeface = Typeface.MONOSPACE; setTextIsSelectable(true) }
-        root.addView(ScrollView(this).apply { addView(log) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        setContentView(root)
+        val missing = ModelId.entries.filterNot { models.isReady(it) }
+        show("แตะปุ่มเพื่อเริ่ม ใช้เวลาหลายนาที เปิดหน้าจอนี้ไว้จนขึ้นว่าเสร็จ")
+        if (missing.isNotEmpty()) show("ครั้งแรกจะดาวน์โหลด ${missing.joinToString { it.title }} รวม ${missing.sumOf { models.sizeMb(it) }} MB")
 
-        append("Models dir: ${modelsDir.absolutePath}\nWAV dir:    ${wavDir.absolutePath}\n")
-        Models.names.forEach { append("  $it: " + (if (Models.isPresent(it, modelsDir)) "found" else "MISSING ${Models.expectedFiles(it)}")) }
-
-        // adb shell am start -n th.captions.bench/.MainActivity --es run all [--es models paxa-int8,typhoon-int8] [--es threads 1,2,4]
         intent.getStringExtra("run")?.let {
-            val models = intent.getStringExtra("models")?.split(',') ?: Models.names
-            val threads = intent.getStringExtra("threads")?.split(',')?.map { t -> t.trim().toInt() } ?: listOf(1, 2, 4)
-            runAll(models, threads)
+            val ids = intent.getStringExtra("models")?.split(',')?.map { n -> ModelId.entries.first { it.dirName == n.trim() } }
+            val threads = intent.getStringExtra("threads")?.split(',')?.map { t -> t.trim().toInt() }
+            runAll(ids ?: ModelId.entries, threads ?: defaultThreads())
         }
     }
 
-    private fun spinner(items: List<String>, selected: Int = 0) = Spinner(this).apply {
-        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items)
-        setSelection(selected)
-    }
-    private fun label(t: String) = TextView(this).apply { text = "  $t "; setTextColor(Color.LTGRAY) }
-    private fun wavFiles() = wavDir.listFiles { f -> f.name.endsWith(".wav", true) }?.sortedBy { it.name } ?: emptyList()
-    private fun threads() = threadSpin.selectedItem.toString().toInt()
-    private fun append(s: String) { android.util.Log.i("ASRBench", s); ui.post { log.append(s + "\n") } }
-    private fun setLive(s: String) { ui.post { live.text = s.takeLast(300) } }
+    private fun defaultThreads() = listOf(2, 4, Runtime.getRuntime().availableProcessors()).distinct()
 
-    private fun load(name: String, threads: Int): Pair<StreamingAsr, Long> {
-        val t0 = SystemClock.elapsedRealtime()
-        val asr = Models.create(name, modelsDir, threads)
-        return asr to SystemClock.elapsedRealtime() - t0
+    private fun show(s: String) {
+        Log.i("ASRBench", s)
+        ui.post { log.append(s + "\n"); scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) } }
     }
+    private fun result(s: String) { show(s); resultsFile.appendText(s + "\n") }
+    private fun setLive(s: String) { ui.post { live.text = s.takeLast(120) } }
 
-    private fun runWav() {
-        val wav = wavFiles().firstOrNull { it.name == wavSpin.selectedItem } ?: return append("No WAV selected")
-        val name = modelSpin.selectedItem.toString(); val th = threads()
-        worker.execute { benchOne(name, th, wav) }
-    }
+    private fun pssMb(): Double { val mi = Debug.MemoryInfo(); Debug.getMemoryInfo(mi); return mi.totalPss / 1024.0 }
 
-    private fun runAll(models: List<String> = Models.names, threadsList: List<Int> = listOf(1, 2, 4)) = worker.execute {
-        val wavs = wavFiles()
-        if (wavs.isEmpty()) return@execute append("No WAVs in ${wavDir.absolutePath}")
-        for (name in models) for (th in threadsList) for (w in wavs) benchOne(name, th, w)
-        append("== Run all finished")
-    }
-
-    private fun benchOne(name: String, th: Int, wav: File) {
-        try {
-            val audio = WavReader.read16kMono(wav)
-            val (asr, loadMs) = load(name, th)
-            asr.use {
-                append("-- ${wav.name}")
-                val r = Bench.runFile(it, audio, th, loadMs) { p -> setLive(p) }
-                setLive(r.text)
-                append(r.report())
-            }
-        } catch (t: Throwable) {
-            append("ERROR $name: ${t.javaClass.simpleName}: ${t.message}\n" + t.stackTrace.take(6).joinToString("\n") { "   at $it" })
+    /** The built-in clips, or the WAV files in [wavDir] if there are any (a .txt next to one holds its correct text). */
+    private fun clips(): List<Clip> {
+        val own = wavDir.listFiles { f -> f.extension.equals("wav", true) }?.sortedBy { it.name }.orEmpty()
+        if (own.isNotEmpty()) return own.map { f ->
+            val ref = File(f.path.substringBeforeLast('.') + ".txt")
+            Clip(WavReader.read16kMono(f), if (ref.exists()) ref.readText() else "")
         }
+        val refs = assets.open("clips/reference.txt").bufferedReader().readLines()
+        return refs.mapIndexed { i, ref -> Clip(WavReader.read16kMono(assets.open("clips/${i + 1}.wav").use { it.readBytes() }, "${i + 1}.wav"), ref) }
     }
 
-    private fun toggleMic() {
-        if (micRunning.get()) { micRunning.set(false); return }
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1); return
-        }
-        micRunning.set(true); micBtn.text = "Stop mic"
-        val name = modelSpin.selectedItem.toString(); val th = threads()
-        worker.execute { runMic(name, th) }
-    }
-
-    /**
-     * Captures from the mic on its own thread and feeds the model on this one.
-     * "Lag" = audio captured but not yet processed. If it keeps growing, the model is slower than real time.
-     */
-    @SuppressLint("MissingPermission")
-    private fun runMic(name: String, th: Int) {
-        try {
-            val (asr, loadMs) = load(name, th)
-            append("-- live mic $name threads=$th (load $loadMs ms)")
-            val n = asr.chunkSamples
-            val queue = LinkedBlockingQueue<FloatArray>()
-            val minBuf = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-            val rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, n * 4))
-            val capture = Thread {
-                val buf = ShortArray(n)
-                rec.startRecording()
-                while (micRunning.get()) {
-                    var got = 0
-                    while (got < n && micRunning.get()) { val r = rec.read(buf, got, n - got); if (r <= 0) break; got += r }
-                    if (got == n) queue.put(FloatArray(n) { buf[it] / 32768f })
+    private fun runAll(ids: List<ModelId> = ModelId.entries, threads: List<Int> = defaultThreads()) {
+        runBtn.isEnabled = false
+        worker.execute {
+            try {
+                val ready = ids.filter { prepare(it) }
+                val clips = clips()
+                resultsFile.writeText("")
+                result("${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} · ${Runtime.getRuntime().availableProcessors()} cores · ${clips.sumOf { it.audio.size } / 16000} s of speech")
+                result(BenchResult.HEADER)
+                val texts = LinkedHashMap<String, String>()
+                for (id in ready) for (t in threads) {
+                    runOne(id, t, clips)?.let { texts[id.title] = it.text }
+                    Thread.sleep(COOL_DOWN_MS)
                 }
-                rec.stop(); rec.release()
-            }.apply { start() }
-            asr.use {
-                var maxLagMs = 0.0; var chunks = 0; var compute = 0.0
-                while (micRunning.get() || queue.isNotEmpty()) {
-                    val c = queue.poll(200, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
-                    val t0 = SystemClock.elapsedRealtimeNanos()
-                    val text = it.accept(c)
-                    compute += (SystemClock.elapsedRealtimeNanos() - t0) / 1e6
-                    chunks++
-                    maxLagMs = maxOf(maxLagMs, queue.size * n / 16.0)
-                    setLive(text)
-                }
-                val text = it.finish()
-                capture.join()
-                setLive(text)
-                val audioSec = chunks * n / 16000.0
-                append("live: audio %.1f s · RTF %.3f · max backlog %.0f ms · PSS %.0f MB".format(audioSec, compute / 1000 / audioSec.coerceAtLeast(0.001), maxLagMs, Bench.pssMb()))
-                append("text: $text")
+                // Last, because a bad GPU driver can take the whole app down.
+                for (id in ready) if (id.gpuCapable) runOne(id, 4, clips, Accelerator(this))
+                texts.forEach { (name, text) -> result("\n$name: $text") }
+                show("\nเสร็จแล้ว แตะ \"ส่งผล\" เพื่อส่งต่อ")
+            } catch (t: Throwable) {
+                Log.e("ASRBench", "run failed", t)
+                show("ผิดพลาด: ${t.message}")
+            } finally {
+                setLive("")
+                ui.post { runBtn.isEnabled = true }
             }
-        } catch (t: Throwable) {
-            append("ERROR mic $name: ${t.javaClass.simpleName}: ${t.message}")
-        } finally {
-            micRunning.set(false)
-            ui.post { micBtn.text = "Live mic" }
         }
     }
 
-    override fun onDestroy() { micRunning.set(false); worker.shutdown(); super.onDestroy() }
+    private fun prepare(id: ModelId): Boolean {
+        if (models.isReady(id) || models.importFromExternal(id)) return true
+        return try {
+            models.download(id) { done, total -> setLive("กำลังดาวน์โหลด ${id.title} ${done * 100 / total}%") }
+            true
+        } catch (t: Exception) {
+            show("ดาวน์โหลด ${id.title} ไม่สำเร็จ (${t.message}) แตะปุ่มอีกครั้งเพื่อโหลดต่อ")
+            false
+        }
+    }
+
+    private fun runOne(id: ModelId, threads: Int, clips: List<Clip>, gpu: Accelerator? = null): BenchResult? = try {
+        setLive("กำลังโหลด ${id.title}")
+        gpu?.forget()
+        val t0 = System.nanoTime()
+        id.create(models.root, threads, gpu).use { asr ->
+            val loadMs = (System.nanoTime() - t0) / 1_000_000
+            if (gpu != null) result("GPU test, encoder on 4 s of audio: ${gpu.result.outcome}, GPU ${gpu.result.gpuMs} ms, CPU ${gpu.result.cpuMs} ms")
+            // Without a usable GPU this would only repeat the CPU run.
+            if (gpu != null && gpu.result.outcome != Accelerator.Outcome.GPU) null
+            else Bench.run(asr, id.title, "$threads" + if (gpu != null) " + GPU" else "", clips, loadMs, ::pssMb, ::setLive).also { result(it.row()) }
+        }
+    } catch (t: Throwable) {
+        Log.e("ASRBench", "${id.title} failed", t)
+        result("ERROR ${id.title}, $threads threads: ${t.javaClass.simpleName}: ${t.message}")
+        null
+    }
+
+    private fun share() {
+        if (!resultsFile.exists()) return show("ยังไม่มีผล")
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, resultsFile.readText()), "ส่งผล"))
+    }
+
+    override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
+
+    private companion object { const val COOL_DOWN_MS = 5000L }
 }

@@ -1,0 +1,2 @@
+Six clips from the Thai part of FLEURS (Google), https://huggingface.co/datasets/google/fleurs
+Licensed under CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/ . Converted to 16-bit WAV.
