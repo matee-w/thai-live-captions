@@ -120,4 +120,8 @@
     <string name="widget_desc">แตะครั้งเดียวเพื่อเปิดแอปและเริ่มคำบรรยาย</string>
     <string name="widget_add">เพิ่มวิดเจ็ต</string>
     <string name="widget_hint">แตะเพื่อเริ่ม</string>
+    <string name="lock_button">ปุ่มเริ่มบนหน้าจอล็อก</string>
+    <string name="lock_button_desc">แสดงเป็นการแจ้งเตือนแบบไม่มีเสียงที่ค้างไว้ แตะแล้วปลดล็อกเพื่อเริ่มคำบรรยาย</string>
+    <string name="lock_button_title">เริ่มคำบรรยายสด</string>
+    <string name="lock_button_blocked">การแจ้งเตือนของแอปนี้ปิดอยู่ ให้เปิดในการตั้งค่าของ Android ปุ่มจึงจะขึ้น</string>
 </resources>

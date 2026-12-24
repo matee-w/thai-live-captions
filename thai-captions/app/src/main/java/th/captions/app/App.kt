@@ -20,7 +20,7 @@ class App : Application() {
     lateinit var accelerator: Accelerator; private set
     lateinit var fonts: FontStore; private set
 
-    /** Set by the home screen widget; the caption screen starts captions and clears it. */
+    /** Set by the widget and the lock screen button; the caption screen starts captions and clears it. */
     var startRequested by mutableStateOf(false)
 
     override fun onCreate() {
@@ -31,6 +31,7 @@ class App : Application() {
         fonts = FontStore(this)
         accelerator = Accelerator(this)
         engine = CaptionEngine(this, models.root, history, accelerator)
+        LockButton.refresh(this)
     }
 
     fun startCaptions() = engine.start(settings.model, settings.inputId, settings.noiseSuppression,

@@ -1,10 +1,12 @@
 package th.captions.app.data
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import th.captions.app.asr.ModelId
+import java.util.Locale
 
 enum class CaptionTheme { DARK, HIGH_CONTRAST, LIGHT }
 
@@ -40,6 +42,8 @@ class Settings(ctx: Context) {
     var screenOnAfterMin by mutableStateOf(prefs.getInt("screenOnAfterMin", 5)); private set
     var orientation by mutableStateOf(enumPref("orientation", Orientation.AUTO)); private set
     var autoStart by mutableStateOf(prefs.getBoolean("autoStart", false)); private set
+    /** Start button on the lock screen; see LockButton. */
+    var lockButton by mutableStateOf(prefs.getBoolean("lockButton", false)); private set
     var captionFont by mutableStateOf(enumPref("captionFont", CaptionFont.SYSTEM)); private set
     var customFontName by mutableStateOf(prefs.getString("customFontName", null)); private set
     /** Bumped on every import so the screen reloads the file even if the name is the same. */
@@ -60,6 +64,7 @@ class Settings(ctx: Context) {
     fun updateScreenOnAfter(v: Int) { screenOnAfterMin = v; prefs.edit().putInt("screenOnAfterMin", v).apply() }
     fun updateOrientation(v: Orientation) { orientation = v; prefs.edit().putString("orientation", v.name).apply() }
     fun updateAutoStart(v: Boolean) { autoStart = v; prefs.edit().putBoolean("autoStart", v).apply() }
+    fun updateLockButton(v: Boolean) { lockButton = v; prefs.edit().putBoolean("lockButton", v).apply() }
     fun updateCaptionFont(v: CaptionFont) { captionFont = v; prefs.edit().putString("captionFont", v.name).apply() }
     fun customFontImported(name: String) {
         customFontName = name; customFontVersion += 1; captionFont = CaptionFont.CUSTOM
@@ -70,5 +75,10 @@ class Settings(ctx: Context) {
         const val DEFAULT_FONT = 60f
         fun language(ctx: Context): String =
             ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("language", "th")!!
+        fun lockButton(ctx: Context) = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("lockButton", false)
+
+        /** For texts outside the app's own screens; the app's language can differ from the device's. */
+        fun localized(ctx: Context): Context =
+            ctx.createConfigurationContext(Configuration().apply { setLocale(Locale(language(ctx))) })
     }
 }

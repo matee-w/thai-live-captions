@@ -1,5 +1,6 @@
 package th.captions.app
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -36,7 +37,7 @@ class MainActivity : ComponentActivity() {
         keepScreenOnWhileListening(app)
         // Not when Android rebuilds the screen or reopens it from the recent apps.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) onRequest(intent)
-        setContent { AppRoot(app, onLanguageChanged = { CaptionWidget.refresh(this); recreate() }) }
+        setContent { AppRoot(app, onLanguageChanged = { CaptionWidget.refresh(this); LockButton.refresh(this); recreate() }) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -83,9 +84,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        // Newer Android versions let it be swiped away; it comes back after using the app.
+        LockButton.refresh(this)
         // Captions only run while the app is on screen.
         if (!isChangingConfigurations) (application as App).engine.stop()
     }
 
-    companion object { const val ACTION_START = "th.captions.app.START" }
+    companion object {
+        const val ACTION_START = "th.captions.app.START"
+
+        /** Opens the app and starts captions. */
+        fun startIntent(ctx: Context): PendingIntent = PendingIntent.getActivity(ctx, 0,
+            Intent(ctx, MainActivity::class.java).setAction(ACTION_START)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
 }

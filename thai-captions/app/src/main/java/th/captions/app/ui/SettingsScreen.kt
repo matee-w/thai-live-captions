@@ -1,5 +1,7 @@
 package th.captions.app.ui
 
+import android.Manifest
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,7 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -20,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import th.captions.app.CaptionWidget
+import th.captions.app.LockButton
 import th.captions.app.R
 import th.captions.app.asr.Accelerator
 import th.captions.app.asr.ModelId
@@ -41,6 +44,10 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, a
             val name = fonts.import(uri)
             if (name != null) settings.customFontImported(name) else Toast.makeText(ctx, importFailed, Toast.LENGTH_LONG).show()
         }
+    }
+    var notifyAllowed by remember { mutableStateOf(LockButton.allowed(ctx)) }
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notifyAllowed = LockButton.allowed(ctx); LockButton.refresh(ctx)
     }
     Column(Modifier.fillMaxSize()) {
         Surface(tonalElevation = 2.dp) {
@@ -80,6 +87,13 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, a
                 }
                 if (CaptionWidget.canAdd(ctx)) Section(stringResource(R.string.widget), stringResource(R.string.widget_desc)) {
                     OutlinedButton(onClick = { CaptionWidget.add(ctx) }) { Text(stringResource(R.string.widget_add), fontSize = 18.sp) }
+                }
+                Section(stringResource(R.string.lock_button), stringResource(R.string.lock_button_desc)) {
+                    Switch(checked = settings.lockButton, onCheckedChange = { on ->
+                        settings.updateLockButton(on); LockButton.refresh(ctx); notifyAllowed = LockButton.allowed(ctx)
+                        if (on && !notifyAllowed && Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    })
+                    if (settings.lockButton && !notifyAllowed) Text(stringResource(R.string.lock_button_blocked), fontSize = 16.sp, color = MaterialTheme.colorScheme.error)
                 }
             }
             Group(stringResource(R.string.group_text)) {

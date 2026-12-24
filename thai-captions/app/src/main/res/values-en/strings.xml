@@ -120,4 +120,8 @@ Models: Paxa PoopeyASR by Paxa Labs (CC-BY-SA-4.0, ONNX export by PyThaiNLP) · 
     <string name="widget_desc">One tap opens the app and starts captions</string>
     <string name="widget_add">Add widget</string>
     <string name="widget_hint">Tap to start</string>
+    <string name="lock_button">Start button on the lock screen</string>
+    <string name="lock_button_desc">A silent notification that stays there. Tap it and unlock to start captions</string>
+    <string name="lock_button_title">Start live captions</string>
+    <string name="lock_button_blocked">Notifications are off for this app. Turn them on in Android settings to see the button</string>
 </resources>
