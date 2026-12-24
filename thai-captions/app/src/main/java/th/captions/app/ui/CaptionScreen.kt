@@ -2,7 +2,6 @@ package th.captions.app.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -25,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -78,7 +76,7 @@ private const val ICONS_WIDTH = 510f
 private const val NAMES_WIDTH = 680f
 
 /** Size of the controls relative to the tablet, so they take a similar share of a phone's screen. */
-private fun controlScale(widthDp: Int, landscape: Boolean): Float =
+private fun controlScale(widthDp: Float, landscape: Boolean): Float =
     if (landscape) (widthDp / TABLET_LANDSCAPE).coerceIn(MIN_SCALE, 1f)
     else minOf((widthDp / TABLET_PORTRAIT).coerceIn(MIN_SCALE, 1f), widthDp / ICONS_WIDTH)
 
@@ -90,7 +88,10 @@ private fun controlScale(widthDp: Int, landscape: Boolean): Float =
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun CaptionScreen(app: App, onHistory: () -> Unit, onSettings: () -> Unit) {
+fun CaptionScreen(app: App, onHistory: () -> Unit, onSettings: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    // From the space there really is, not the device configuration, which can lag behind a rotation.
+    val landscape = maxWidth > maxHeight
+    val scale = controlScale(maxWidth.value, landscape)
     val ctx = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val settings = app.settings
@@ -124,8 +125,6 @@ fun CaptionScreen(app: App, onHistory: () -> Unit, onSettings: () -> Unit) {
         onClick = { if (idle) start() else if (active) holdHint++ },
     )
     val font = rememberCaptionFont(settings, app.fonts)
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val scale = controlScale(LocalConfiguration.current.screenWidthDp, landscape)
     val controls: @Composable () -> Unit = { Scaled(scale) {
         if (landscape) {
             LandscapeBar(app, state, onHistory, onSettings) { roomy, modifier ->
@@ -267,7 +266,7 @@ private fun LandscapeBar(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (roomy) 10.dp else 6.dp)) {
                 MicPicker(app, enabled = !state.busy, iconOnly = !roomy)
                 status(roomy, Modifier.weight(1f))
-                ToolbarButtons(app, state, onHistory, onSettings, iconOnly = !roomy)
+                ToolbarButtons(app, state, onHistory, onSettings, iconOnly = !roomy, landscape = true)
             }
         }
     }
@@ -282,14 +281,14 @@ private fun Toolbar(app: App, state: CaptionState, onHistory: () -> Unit, onSett
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MicPicker(app, enabled = !state.busy, iconOnly = iconOnly)
                 Spacer(Modifier.weight(1f))
-                ToolbarButtons(app, state, onHistory, onSettings, iconOnly)
+                ToolbarButtons(app, state, onHistory, onSettings, iconOnly, landscape = false)
             }
         }
     }
 }
 
 @Composable
-private fun ToolbarButtons(app: App, state: CaptionState, onHistory: () -> Unit, onSettings: () -> Unit, iconOnly: Boolean = false) {
+private fun ToolbarButtons(app: App, state: CaptionState, onHistory: () -> Unit, onSettings: () -> Unit, iconOnly: Boolean, landscape: Boolean) {
     val settings = app.settings
     val enabled = !state.busy
     val iconTint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -316,7 +315,7 @@ private fun ToolbarButtons(app: App, state: CaptionState, onHistory: () -> Unit,
         } else {
             TextButton(onClick = onHistory, enabled = enabled) { Text(stringResource(R.string.history), fontSize = 18.sp, maxLines = 1) }
         }
-        RotationLockButton(settings)
+        RotationLockButton(settings, landscape)
         IconButton(onClick = onSettings, enabled = enabled) {
             Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings), Modifier.size(28.dp), tint = iconTint)
         }
@@ -325,8 +324,7 @@ private fun ToolbarButtons(app: App, state: CaptionState, onHistory: () -> Unit,
 
 /** Holds the screen in its current orientation; tap again to let it rotate. Same setting as in Settings. */
 @Composable
-private fun RotationLockButton(settings: Settings) {
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+private fun RotationLockButton(settings: Settings, landscape: Boolean) {
     val locked = settings.orientation != Orientation.AUTO
     IconToggleButton(
         checked = locked,

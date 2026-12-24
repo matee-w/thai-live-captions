@@ -21,7 +21,9 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
-        val cfg = Configuration(newBase.resources.configuration)
+        // Only the language. A full copy would also fix the orientation and size of this moment,
+        // and on some phones the app would then not notice being turned.
+        val cfg = Configuration()
         cfg.setLocale(Locale(Settings.language(newBase)))
         super.attachBaseContext(newBase.createConfigurationContext(cfg))
     }
