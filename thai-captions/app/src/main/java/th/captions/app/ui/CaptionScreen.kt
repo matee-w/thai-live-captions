@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +67,20 @@ private val AMBER = Color(0xFFFFC107)
 
 /** How long after a drag the captions go back to following the newest line. */
 private const val RESUME_FOLLOW_MS = 5000L
+
+/** Window widths (dp) of the tablet the controls were laid out on, a Galaxy Tab S4. */
+private const val TABLET_LANDSCAPE = 1138f
+private const val TABLET_PORTRAIT = 711f
+/** Any smaller and the buttons are hard to hit. */
+private const val MIN_SCALE = 0.7f
+/** Narrowest portrait toolbar, before scaling, that has every button in one row, and with their names. */
+private const val ICONS_WIDTH = 510f
+private const val NAMES_WIDTH = 680f
+
+/** Size of the controls relative to the tablet, so they take a similar share of a phone's screen. */
+private fun controlScale(widthDp: Int, landscape: Boolean): Float =
+    if (landscape) (widthDp / TABLET_LANDSCAPE).coerceIn(MIN_SCALE, 1f)
+    else minOf((widthDp / TABLET_PORTRAIT).coerceIn(MIN_SCALE, 1f), widthDp / ICONS_WIDTH)
 
 /**
  * Captions with one gesture model: tap anywhere to start, press and hold anywhere to stop.
@@ -109,34 +125,44 @@ fun CaptionScreen(app: App, onHistory: () -> Unit, onSettings: () -> Unit) {
     )
     val font = rememberCaptionFont(settings, app.fonts)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val controls: @Composable () -> Unit = {
+    val scale = controlScale(LocalConfiguration.current.screenWidthDp, landscape)
+    val controls: @Composable () -> Unit = { Scaled(scale) {
         if (landscape) {
             LandscapeBar(app, state, onHistory, onSettings) { roomy, modifier ->
                 StatusBar(state, settings.autoStopSec, permissionDenied, holdHint > 0, gesture, modifier, merged = true, showLevel = roomy)
             }
         } else {
             Toolbar(app, state, onHistory, onSettings)
-            StatusBar(state, settings.autoStopSec, permissionDenied, holdHint > 0, gesture, Modifier.fillMaxWidth())
+            StatusBar(state, settings.autoStopSec, permissionDenied, holdHint > 0, gesture, Modifier.fillMaxWidth(), shortNote = scale < 1f)
         }
-    }
+    } }
 
     Column(Modifier.fillMaxSize().background(colors.background)) {
         if (settings.split) {
-            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().rotate(180f).then(gesture))
+            CaptionPane(state, settings.fontSp, font, colors, scale, Modifier.weight(1f).fillMaxWidth().rotate(180f).then(gesture))
             controls()
-            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().then(gesture))
+            CaptionPane(state, settings.fontSp, font, colors, scale, Modifier.weight(1f).fillMaxWidth().then(gesture))
         } else {
             controls()
-            CaptionPane(state, settings.fontSp, font, colors, Modifier.weight(1f).fillMaxWidth().then(gesture))
+            CaptionPane(state, settings.fontSp, font, colors, scale, Modifier.weight(1f).fillMaxWidth().then(gesture))
         }
     }
+}
+
+/** Draws [content] smaller, text and touch areas alike. */
+@Composable
+private fun Scaled(scale: Float, content: @Composable () -> Unit) {
+    if (scale == 1f) return content()
+    val d = LocalDensity.current
+    // A large system font would push buttons off a small screen. Captions have their own size buttons.
+    CompositionLocalProvider(LocalDensity provides Density(d.density * scale, minOf(d.fontScale, 1.1f)), content = content)
 }
 
 /** [merged] is the smaller, rounded version that sits inside the landscape toolbar. */
 @Composable
 private fun StatusBar(
     state: CaptionState, autoStopSec: Int, permissionDenied: Boolean, holdHint: Boolean, gesture: Modifier,
-    modifier: Modifier, merged: Boolean = false, showLevel: Boolean = true,
+    modifier: Modifier, merged: Boolean = false, shortNote: Boolean = false, showLevel: Boolean = true,
 ) {
     val titleSize = if (merged) 19.sp else 24.sp
     val noteSize = if (merged) 15.sp else 19.sp
@@ -189,7 +215,7 @@ private fun StatusBar(
             state.status == Status.RUNNING && holdHint -> stringResource(R.string.hold_to_stop_hint) to AMBER
             state.status == Status.RUNNING -> stringResource(R.string.hold_to_stop) to fg.copy(alpha = 0.85f)
             state.status == Status.ERROR -> stringResource(R.string.tap_to_retry) to fg
-            state.status == Status.IDLE && state.autoStopped && merged -> stringResource(R.string.auto_stopped_short) to AMBER
+            state.status == Status.IDLE && state.autoStopped && (merged || shortNote) -> stringResource(R.string.auto_stopped_short) to AMBER
             state.status == Status.IDLE && state.autoStopped -> stringResource(R.string.auto_stopped, autoStopSec) to AMBER
             state.status == Status.IDLE && state.elapsedSec > 0 -> stringResource(R.string.stopped_after, time) to fg.copy(alpha = 0.7f)
             else -> null to fg
@@ -247,19 +273,17 @@ private fun LandscapeBar(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Portrait: one row. On narrow screens the mic and history show as icons only. */
 @Composable
 private fun Toolbar(app: App, state: CaptionState, onHistory: () -> Unit, onSettings: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
-        // FlowRow wraps onto a second line on narrow screens.
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(Modifier.align(Alignment.CenterVertically)) { MicPicker(app, enabled = !state.busy) }
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.align(Alignment.CenterVertically)) { ToolbarButtons(app, state, onHistory, onSettings) }
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            val iconOnly = maxWidth + 24.dp < NAMES_WIDTH.dp
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MicPicker(app, enabled = !state.busy, iconOnly = iconOnly)
+                Spacer(Modifier.weight(1f))
+                ToolbarButtons(app, state, onHistory, onSettings, iconOnly)
+            }
         }
     }
 }
@@ -358,7 +382,7 @@ private fun MicPicker(app: App, enabled: Boolean, iconOnly: Boolean = false) {
 }
 
 @Composable
-private fun CaptionPane(state: CaptionState, fontSp: Float, font: FontFamily?, colors: CaptionColors, modifier: Modifier) {
+private fun CaptionPane(state: CaptionState, fontSp: Float, font: FontFamily?, colors: CaptionColors, scale: Float, modifier: Modifier) {
     val scroll = rememberScrollState()
     val empty = state.final.isEmpty() && state.partial.isEmpty()
     val idle = state.status == Status.IDLE || state.status == Status.ERROR
@@ -379,9 +403,9 @@ private fun CaptionPane(state: CaptionState, fontSp: Float, font: FontFamily?, c
         scroll.animateScrollTo(scroll.maxValue, tween(500, easing = FastOutSlowInEasing))
     }
 
-    Box(modifier.background(colors.background).padding(horizontal = 32.dp, vertical = 16.dp)) {
+    Box(modifier.background(colors.background).padding(horizontal = 32.dp * scale, vertical = 16.dp * scale)) {
         if (empty && idle) {
-            EmptyState(colors)
+            Scaled(scale) { EmptyState(colors) }
             return@Box
         }
         val text = buildAnnotatedString {
@@ -417,9 +441,9 @@ private fun EmptyState(colors: CaptionColors) {
                 }
                 Spacer(Modifier.height(28.dp))
             }
-            Text(stringResource(R.string.tap_anywhere), color = colors.text, fontSize = 36.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.tap_anywhere), color = colors.text, fontSize = 36.sp, lineHeight = 50.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.hint_idle_hold), color = colors.partial, fontSize = 22.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.hint_idle_hold), color = colors.partial, fontSize = 22.sp, lineHeight = 31.sp, textAlign = TextAlign.Center)
         }
     }
 }
