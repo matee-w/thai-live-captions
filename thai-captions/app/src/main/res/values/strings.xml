@@ -116,4 +116,8 @@
     <string name="group_text">ข้อความคำบรรยาย</string>
     <string name="group_app">หน้าจอและภาษา</string>
     <string name="group_performance">ประสิทธิภาพ</string>
+    <string name="widget">วิดเจ็ตบนหน้าจอหลัก</string>
+    <string name="widget_desc">แตะครั้งเดียวเพื่อเปิดแอปและเริ่มคำบรรยาย</string>
+    <string name="widget_add">เพิ่มวิดเจ็ต</string>
+    <string name="widget_hint">แตะเพื่อเริ่ม</string>
 </resources>

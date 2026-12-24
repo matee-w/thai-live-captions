@@ -116,4 +116,8 @@ Models: Paxa PoopeyASR by Paxa Labs (CC-BY-SA-4.0, ONNX export by PyThaiNLP) · 
     <string name="group_text">Caption text</string>
     <string name="group_app">Screen and language</string>
     <string name="group_performance">Performance</string>
+    <string name="widget">Home screen widget</string>
+    <string name="widget_desc">One tap opens the app and starts captions</string>
+    <string name="widget_add">Add widget</string>
+    <string name="widget_hint">Tap to start</string>
 </resources>

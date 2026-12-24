@@ -1,6 +1,9 @@
 package th.captions.app
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import th.captions.app.asr.Accelerator
 import th.captions.app.audio.CaptionEngine
 import th.captions.app.data.FontStore
@@ -16,6 +19,9 @@ class App : Application() {
     lateinit var engine: CaptionEngine; private set
     lateinit var accelerator: Accelerator; private set
     lateinit var fonts: FontStore; private set
+
+    /** Set by the home screen widget; the caption screen starts captions and clears it. */
+    var startRequested by mutableStateOf(false)
 
     override fun onCreate() {
         super.onCreate()

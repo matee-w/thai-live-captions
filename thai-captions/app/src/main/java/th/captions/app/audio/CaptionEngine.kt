@@ -66,6 +66,9 @@ class CaptionEngine(private val ctx: Context, private val modelsDir: File, priva
         worker = Thread({ run(resumed, model, inputId, noiseSuppression, threads, gpu && model.gpuCapable, autoStopSec, spaceAfterMs, lineAfterMs) }, "captions").apply { start() }
     }
 
+    /** The last session is still closing the microphone, so [start] would do nothing yet. */
+    val ending get() = !running.get() && worker?.isAlive == true
+
     fun stop() {
         if (running.compareAndSet(true, false)) _state.value = _state.value.copy(status = Status.STOPPING)
     }

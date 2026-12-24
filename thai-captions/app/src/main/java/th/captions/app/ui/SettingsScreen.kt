@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import th.captions.app.CaptionWidget
 import th.captions.app.R
 import th.captions.app.asr.Accelerator
 import th.captions.app.asr.ModelId
@@ -76,6 +77,9 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, a
                 Section(stringResource(R.string.screen_on_after), stringResource(R.string.screen_on_after_desc)) {
                     Choice(listOf(0 to stringResource(R.string.off)) + listOf(1, 2, 5, 10, 30).map { it to stringResource(R.string.minutes, it) },
                         settings.screenOnAfterMin) { settings.updateScreenOnAfter(it) }
+                }
+                if (CaptionWidget.canAdd(ctx)) Section(stringResource(R.string.widget), stringResource(R.string.widget_desc)) {
+                    OutlinedButton(onClick = { CaptionWidget.add(ctx) }) { Text(stringResource(R.string.widget_add), fontSize = 18.sp) }
                 }
             }
             Group(stringResource(R.string.group_text)) {

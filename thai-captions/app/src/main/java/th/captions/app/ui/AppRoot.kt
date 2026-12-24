@@ -41,6 +41,12 @@ fun AppRoot(app: App, onLanguageChanged: () -> Unit) {
         }
     }
 
+    LaunchedEffect(app.startRequested) {
+        if (!app.startRequested) return@LaunchedEffect
+        // Without a model the download comes first, and starting by itself after that would be a surprise.
+        if (modelReady) screen = Screen.Captions else app.startRequested = false
+    }
+
     AppTheme(settings.theme) {
         Box(Modifier.fillMaxSize().background(captionColors(settings.theme).background)) {
             if (!modelReady) {

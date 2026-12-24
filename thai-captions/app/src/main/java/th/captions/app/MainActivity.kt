@@ -1,6 +1,7 @@
 package th.captions.app
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
@@ -33,7 +34,18 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.BLACK
         val app = application as App
         keepScreenOnWhileListening(app)
-        setContent { AppRoot(app, onLanguageChanged = { recreate() }) }
+        // Not when Android rebuilds the screen or reopens it from the recent apps.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) onRequest(intent)
+        setContent { AppRoot(app, onLanguageChanged = { CaptionWidget.refresh(this); recreate() }) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        onRequest(intent)
+    }
+
+    private fun onRequest(intent: Intent) {
+        if (intent.action == ACTION_START) (application as App).startRequested = true
     }
 
     /**
@@ -74,4 +86,6 @@ class MainActivity : ComponentActivity() {
         // Captions only run while the app is on screen.
         if (!isChangingConfigurations) (application as App).engine.stop()
     }
+
+    companion object { const val ACTION_START = "th.captions.app.START" }
 }

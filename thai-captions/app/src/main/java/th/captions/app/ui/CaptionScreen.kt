@@ -113,6 +113,12 @@ fun CaptionScreen(app: App, onHistory: () -> Unit, onSettings: () -> Unit) = Box
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) app.startCaptions()
         else permLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
+    LaunchedEffect(app.startRequested) {
+        if (!app.startRequested) return@LaunchedEffect
+        while (engine.ending) delay(50)
+        app.startRequested = false
+        if (engine.state.value.status.let { it == Status.IDLE || it == Status.ERROR }) start()
+    }
     val startLabel = stringResource(R.string.start)
     val stopLabel = stringResource(R.string.stop)
     val gesture = Modifier.combinedClickable(
