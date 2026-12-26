@@ -10,8 +10,10 @@ android {
         applicationId = "th.captions.app"
         minSdk = 29
         targetSdk = 34
-        versionCode = 14
-        versionName = "1.9.2"
+        versionCode = 15
+        versionName = "1.9.3"
+        // Shown in Settings, About: the day this version is published.
+        buildConfigField("String", "RELEASE_DATE", "\"2026-12-26\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     buildTypes {
@@ -20,7 +22,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

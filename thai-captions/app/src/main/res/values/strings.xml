@@ -31,6 +31,8 @@
     <string name="threads">จำนวนแกนประมวลผล</string>
     <string name="threads_desc">แนะนำ 4 แกน ใช้ทั้งหมดอาจเร็วขึ้นหรือช้าลงแล้วแต่เครื่อง และใช้แบตเตอรี่มากขึ้น</string>
     <string name="about">เกี่ยวกับ</string>
+    <string name="version">เวอร์ชัน %1$s</string>
+    <string name="released">เผยแพร่เมื่อ %1$s</string>
     <string name="about_text">รู้จำเสียงภาษาไทยบนเครื่องทั้งหมด ไม่ส่งข้อมูลออกนอกเครื่อง และไม่บันทึกเสียง
 
 โมเดล: Paxa PoopeyASR โดย Paxa Labs (CC-BY-SA-4.0, แปลงเป็น ONNX โดย PyThaiNLP) · OpenThai 2.1 ASR Edge โดย iApp Technology (OpenThai Community License 1.1) · VISAI OpenSpeech Streaming โดย VISAI AI (CC-BY-SA-4.0, บีบอัดเป็น int8 โดย PyThaiNLP) · ฟอนต์ Sarabun, Noto Sans Thai Looped, Kanit, Prompt (SIL OFL 1.1)</string>

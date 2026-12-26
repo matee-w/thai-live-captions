@@ -31,6 +31,8 @@
     <string name="threads">CPU threads</string>
     <string name="threads_desc">4 is recommended. All cores may be faster or slower depending on the device, and use more battery</string>
     <string name="about">About</string>
+    <string name="version">Version %1$s</string>
+    <string name="released">Released %1$s</string>
     <string name="about_text">All Thai speech recognition runs on this device. Nothing is sent anywhere and no audio is saved.
 
 Models: Paxa PoopeyASR by Paxa Labs (CC-BY-SA-4.0, ONNX export by PyThaiNLP) · OpenThai 2.1 ASR Edge by iApp Technology (OpenThai Community License 1.1) · VISAI OpenSpeech Streaming by VISAI AI (CC-BY-SA-4.0, int8 version by PyThaiNLP) · Fonts: Sarabun, Noto Sans Thai Looped, Kanit, Prompt (SIL OFL 1.1)</string>

@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import th.captions.app.BuildConfig
 import th.captions.app.CaptionWidget
 import th.captions.app.LockButton
 import th.captions.app.R
@@ -32,6 +34,9 @@ import th.captions.app.data.FontStore
 import th.captions.app.data.ModelManager
 import th.captions.app.data.Orientation
 import th.captions.app.data.Settings
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, accelerator: Accelerator, onBack: () -> Unit, onLanguageChanged: () -> Unit) {
@@ -45,6 +50,7 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, a
             if (name != null) settings.customFontImported(name) else Toast.makeText(ctx, importFailed, Toast.LENGTH_LONG).show()
         }
     }
+    val locale = LocalConfiguration.current.locales[0]
     var notifyAllowed by remember { mutableStateOf(LockButton.allowed(ctx)) }
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         notifyAllowed = LockButton.allowed(ctx); LockButton.refresh(ctx)
@@ -173,6 +179,11 @@ fun SettingsScreen(settings: Settings, models: ModelManager, fonts: FontStore, a
             }
             Group(stringResource(R.string.about)) {
                 Text(stringResource(R.string.designed_by, "Matee Witawasiri"), fontSize = 18.sp, color = fg)
+                val released = remember(locale) {
+                    LocalDate.parse(BuildConfig.RELEASE_DATE).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
+                }
+                Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), fontSize = 18.sp, color = fg)
+                Text(stringResource(R.string.released, released), fontSize = 16.sp, color = fg)
                 Text(stringResource(R.string.about_text), fontSize = 16.sp, color = fg)
             }
         }
