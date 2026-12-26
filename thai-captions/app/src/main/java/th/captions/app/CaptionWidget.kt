@@ -10,47 +10,66 @@ import android.view.View
 import android.widget.RemoteViews
 import th.captions.app.data.Settings
 
-/** Home screen button, also for the lock screen where the device allows widgets there: one tap opens the app and starts captions. Narrow sizes show only the microphone. */
+/**
+ * Home screen button, also for the lock screen where the device allows widgets there: one tap opens the app and
+ * starts captions. Tall sizes have the microphone above the text, low ones beside it, narrow ones no text.
+ */
 class CaptionWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, manager: AppWidgetManager, ids: IntArray) = ids.forEach { show(ctx, manager, it) }
 
     override fun onAppWidgetOptionsChanged(ctx: Context, manager: AppWidgetManager, id: Int, options: Bundle) = show(ctx, manager, id)
 
     companion object {
-        /** Below this width (dp) the name would be cut off. */
-        private const val TEXT_WIDTH = 150
-
-        /** The microphone and the gap beside it (dp). */
-        private const val ICON_SPACE = 56
-
-        /** Both side paddings (dp). */
+        // Sizes in dp, and sp for text; they match the two layouts.
         private const val PADDING = 16
-
-        /** Room for the app's name at its full size (dp, sp). */
-        private const val NAME_WIDTH = 120
-        private const val NAME_SIZE = 18f
+        /** The microphone and the gap beside it, in the low layout. */
+        private const val ICON_SPACE = 56
+        /** Below these widths the text would be cut off. */
+        private const val LOW_TEXT_WIDTH = 150
+        private const val TALL_TEXT_WIDTH = 110
+        /** Room for each sp of text size: width of the two texts, and height of a line. */
+        private const val NAME_WIDTH = 6.7f
+        private const val HINT_WIDTH = 5.6f
+        private const val LINE_HEIGHT = 1.4f
 
         private fun show(ctx: Context, manager: AppWidgetManager, id: Int) {
+            // Launchers give the size upright as smallest width and largest height, and the other way round for landscape.
+            val size = manager.getAppWidgetOptions(id)
+            val upright = views(ctx, size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT))
+            val landscape = views(ctx, size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH), size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
+            manager.updateAppWidget(id, RemoteViews(landscape, upright))
+        }
+
+        /** Some launchers report no size (0) at first; that gets the low layout with text. */
+        private fun views(ctx: Context, width: Int, height: Int): RemoteViews {
             val texts = Settings.localized(ctx)
-            val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            val views = RemoteViews(ctx.packageName, R.layout.widget).apply {
+            val res = ctx.resources
+            val scale = res.configuration.fontScale
+            val tall = width >= TALL_TEXT_WIDTH && height >= PADDING + 74 + 64 * scale
+            return RemoteViews(ctx.packageName, if (tall) R.layout.widget_tall else R.layout.widget).apply {
                 setTextViewText(R.id.widget_title, texts.getString(R.string.app_name))
                 setTextViewText(R.id.widget_hint, texts.getString(R.string.widget_hint))
                 setContentDescription(android.R.id.background, texts.getString(R.string.widget_desc))
-                // Some launchers report no size at first.
-                setViewVisibility(R.id.widget_text, if (width in 1 until TEXT_WIDTH) View.GONE else View.VISIBLE)
-                // Where there is room, as much space after the text as the microphone takes before it, so that the
-                // text is in the middle of the widget. Otherwise it is in the middle of what is left.
-                val res = ctx.resources
-                val name = NAME_WIDTH * res.configuration.fontScale
-                val room = width >= PADDING + 2 * ICON_SPACE + name
-                setViewPadding(R.id.widget_text, 0, 0, if (room) (ICON_SPACE * res.displayMetrics.density).toInt() else 0, 0)
-                // In a narrow widget the name gets smaller rather than cut off.
-                val fit = if (width > 0) ((width - PADDING - ICON_SPACE) / name).coerceIn(0.5f, 1f) else 1f
-                setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, NAME_SIZE * fit)
                 setOnClickPendingIntent(android.R.id.background, MainActivity.startIntent(ctx))
+
+                // Text gets smaller rather than cut off.
+                val nameSize = if (tall) 24f else 18f
+                val hintSize = if (tall) 16f else 14f
+                val name = nameSize * NAME_WIDTH * scale
+                val beside = width - PADDING - if (tall) 0 else ICON_SPACE
+                // Low layout: space after the text to balance the microphone brings it to the middle of the widget,
+                // unless the name would get much smaller for it.
+                val balance = if (!tall && beside - ICON_SPACE >= name * 0.75f) ICON_SPACE else 0
+                val room = beside - balance
+                val low = if (!tall && height > 0) (height - PADDING) / ((nameSize + hintSize) * LINE_HEIGHT * scale) else 1f
+                fun fit(needed: Float) = (if (width > 0) minOf(room / needed, low) else low).coerceIn(0.3f, 1f)
+                setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, nameSize * fit(name))
+                setTextViewTextSize(R.id.widget_hint, TypedValue.COMPLEX_UNIT_SP, hintSize * fit(hintSize * HINT_WIDTH * scale))
+                if (!tall) {
+                    setViewVisibility(R.id.widget_text, if (width in 1 until LOW_TEXT_WIDTH) View.GONE else View.VISIBLE)
+                    setViewPadding(R.id.widget_text, 0, 0, (balance * res.displayMetrics.density).toInt(), 0)
+                }
             }
-            manager.updateAppWidget(id, views)
         }
 
         private fun component(ctx: Context) = ComponentName(ctx, CaptionWidget::class.java)
