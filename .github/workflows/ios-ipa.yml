@@ -1,0 +1,45 @@
+# Builds an unsigned ThaiCaptions.ipa on a GitHub Mac with Xcode. Sign and install it with a tool
+# such as 3uTools (IPA Signature, with your Apple ID) or Sideloadly.
+name: iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["ios/**", ".github/workflows/ios-ipa.yml"]
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Fetch ONNX Runtime
+        run: ios/scripts/fetch-onnxruntime.sh
+
+      - name: Build (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -project ThaiCaptions.xcodeproj -target ThaiCaptions -configuration Release \
+            -sdk iphoneos SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -40
+          test -d build/Release-iphoneos/ThaiCaptions.app
+
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/ThaiCaptions.app Payload/
+          zip -qry ThaiCaptions.ipa Payload
+          ls -l ThaiCaptions.ipa
+          unzip -l ThaiCaptions.ipa | grep -E "ThaiCaptions$|\.appex/|Info.plist$" | head
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThaiCaptions-ipa
+          path: ios/ThaiCaptions.ipa
+          retention-days: 30
