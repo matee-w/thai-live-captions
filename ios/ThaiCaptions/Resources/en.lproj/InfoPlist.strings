@@ -1,0 +1,2 @@
+"CFBundleDisplayName" = "Live Captions";
+"NSMicrophoneUsageDescription" = "The microphone is used to turn speech into captions on this device only. No audio is saved and nothing is sent anywhere.";

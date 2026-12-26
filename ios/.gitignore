@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+# Fetched by scripts/fetch-onnxruntime.sh (about 270 MB unpacked)
+Vendor/onnxruntime.xcframework/

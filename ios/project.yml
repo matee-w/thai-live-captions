@@ -1,0 +1,81 @@
+# Xcode project spec. ThaiCaptions.xcodeproj is generated from this with XcodeGen
+# (`xcodegen generate`); edit this file, not the project, for lasting changes.
+name: ThaiCaptions
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: th
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  ThaiCaptions:
+    type: application
+    platform: iOS
+    sources:
+      - path: ThaiCaptions
+      - path: ../thai-captions/app/src/main/res/font
+        group: ThaiCaptions/Fonts
+        buildPhase: resources
+      - path: ../thai-captions/app/src/main/assets/licenses
+        group: ThaiCaptions/Fonts
+        buildPhase: resources
+      - path: Vendor/COnnxRuntime
+        buildPhase: none
+    settings:
+      base:
+        PRODUCT_NAME: ThaiCaptions
+        PRODUCT_BUNDLE_IDENTIFIER: th.captions.app
+        INFOPLIST_FILE: ThaiCaptions/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/Vendor/COnnxRuntime
+        # Where Vendor/COnnxRuntime/shim.h finds <onnxruntime/onnxruntime_c_api.h>.
+        "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]": $(inherited) $(SRCROOT)/Vendor/onnxruntime.xcframework/ios-arm64
+        "FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]": $(inherited) $(SRCROOT)/Vendor/onnxruntime.xcframework/ios-arm64_x86_64-simulator
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    dependencies:
+      - target: ThaiCaptionsWidget
+        embed: true
+      - framework: Vendor/onnxruntime.xcframework
+        embed: false
+      - sdk: CoreML.framework
+        weak: true
+      - sdk: libc++.tbd
+    preBuildScripts:
+      - name: Check ONNX Runtime
+        script: |
+          if [ ! -d "$SRCROOT/Vendor/onnxruntime.xcframework" ]; then
+            echo "error: ONNX Runtime is missing. Run ios/scripts/fetch-onnxruntime.sh once, then build again."
+            exit 1
+          fi
+        basedOnDependencyAnalysis: false
+
+  # Home Screen and Lock Screen widget, and the Control Center button (iOS 18). Both open
+  # thaicaptions://start, which starts captions in the app.
+  ThaiCaptionsWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ThaiCaptionsWidget
+    settings:
+      base:
+        PRODUCT_NAME: ThaiCaptionsWidget
+        PRODUCT_BUNDLE_IDENTIFIER: th.captions.app.widget
+        INFOPLIST_FILE: ThaiCaptionsWidget/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework

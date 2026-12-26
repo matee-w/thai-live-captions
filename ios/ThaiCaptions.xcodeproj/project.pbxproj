@@ -1,0 +1,820 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		09E104BAC0AB4BE559D8F260 /* PauseFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBA919A3D5AD5A27826ED0BA /* PauseFormatter.swift */; };
+		0EFC3D5324AE4BAD177AB893 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B46257346491D9D0ED146859 /* Assets.xcassets */; };
+		0FBCC576498A60D8A92C76C8 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6C5FAFF3A333A86A6D857F77 /* Localizable.strings */; };
+		14FB4E8F4C9D6D2B6DD66D21 /* prompt.ttf in Resources */ = {isa = PBXBuildFile; fileRef = ECC9ADE205AFC56846F7DD98 /* prompt.ttf */; };
+		16F894697FA21644F87FABA0 /* ThaiCaptionsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BF7F57CF8A2A4076BDF3B72 /* ThaiCaptionsApp.swift */; };
+		2447FC1C16A4004A65660439 /* CaptionPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91268B35BDF5F86E1A289763 /* CaptionPipeline.swift */; };
+		2806CC36D57E19DA6AD6A23D /* sarabun.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 16195E7DC720F05E96A14E24 /* sarabun.ttf */; };
+		291FD097337A336DDCD099B9 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0A513A3D05F2410B2C17FDA9 /* Localizable.strings */; };
+		2F6C011AE74F391962F3AAFF /* ModelManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57844860261B1F6F7BFFBCD2 /* ModelManager.swift */; };
+		3607B1E68E56F157F630EF97 /* FONTS.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2C7AF1661DAE91C0DDC31C58 /* FONTS.txt */; };
+		3DE649CC62ACB6DC9551B02B /* ThaiText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C5E721394E4A2AD8C0A8D0 /* ThaiText.swift */; };
+		43B538DB14999A78A63E1E83 /* HistoryScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAC1501E2D239969A2BF83E9 /* HistoryScreen.swift */; };
+		4603D0FBC1D4AAADE1DFF153 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 289A849FCF4AD4069BD58581 /* SwiftUI.framework */; };
+		47C09D6A61529118A9B5973B /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53B8735F457C62145F6C6B26 /* Strings.swift */; };
+		492F5C2441639D91755AA620 /* Fonts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8297947BD227B6D853C685 /* Fonts.swift */; };
+		4B7FFCEBF6DB14F9E6350765 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9D49B7EA13FC0828CF1D5A34 /* OFL.txt */; };
+		4CC49A0481B2581DD9287EF2 /* Ort.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73E07B741B5BC4E6F85A71A6 /* Ort.swift */; };
+		594B69E5A042FE16F5189E55 /* VisaiAsr.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBFC765CBF1D0C22BD8E3603 /* VisaiAsr.swift */; };
+		5963B4D741B6BD59BF6BB051 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6CAFC4A53D495C9351775D86 /* WidgetKit.framework */; };
+		5AA897E22B0047C796306B22 /* SentencePiece.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDE263E3FBDCECA0F4634555 /* SentencePiece.swift */; };
+		675316627D3D17A6D00AF46E /* CaptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9009BE1F66AD47E6552F3DAF /* CaptionEngine.swift */; };
+		6810781DA52643CAA6FBBB50 /* ThaiCaptionsWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6DF2BB327B1AC61D383F80E0 /* ThaiCaptionsWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		69EBE557A58670A020B2E4B4 /* onnxruntime.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 44094BE9AB3A5A4934AF9C40 /* onnxruntime.xcframework */; };
+		6D053B6B33F23739CCFDFA57 /* CoreML.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3579F1E4B2D10833A610405D /* CoreML.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
+		752B685EAFDB03F4F94C86D2 /* noto_sans_thai_looped.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 626D5F46E5499D60E05765BF /* noto_sans_thai_looped.ttf */; };
+		7FBA49A6E8BAD8A58C837861 /* PaxaAsr.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EEB9F68DD926E3939BE3A7E /* PaxaAsr.swift */; };
+		812AF984DF96A298D5E141F8 /* StartIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DC62B1A8C3EA13D16A0849 /* StartIntent.swift */; };
+		83CF82484768FE9B5CADBFB2 /* Dsp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF9DE66A86EC44B2BF589913 /* Dsp.swift */; };
+		8525CFB2871051E877BB1178 /* CaptionWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BEE45CFF1086CFAB2518C4E /* CaptionWidget.swift */; };
+		9008E1C6D67A548E149F9976 /* AudioInputs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 477682D60B7B5C31F67048D1 /* AudioInputs.swift */; };
+		93701671382ACCD771523F6E /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = E2CDF79E9ABB473A04D2998C /* AppShortcuts.strings */; };
+		A869693804CB906C811A51DF /* kanit.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D6CF945C7EFFAB49B408B3F1 /* kanit.ttf */; };
+		AA00CE9F1F5B454B369CE7B8 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 59AAA2DCA8B0FD2A22DF67CD /* InfoPlist.strings */; };
+		AD1FCFBE38C74980EC55A149 /* OPENTHAI-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = C074821F1D3AC9CE8F45FF48 /* OPENTHAI-LICENSE.txt */; };
+		B26DD598BDF5532FCF5F8EF2 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0193D0C050376F051C0F40 /* Settings.swift */; };
+		B71B723BF4AC825A47043491 /* CaptionScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4281F1D6DA6780504E5B8BD2 /* CaptionScreen.swift */; };
+		C0D3E265D3B960EE279A25D5 /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8988333E3C52430D47BFEB39 /* Main.swift */; };
+		C3A6F50834FE38C5BDA9C787 /* Accelerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F97862B9D0DE6E2B1FF449B2 /* Accelerator.swift */; };
+		C8C37E48F245313ECC167686 /* RedecodeAsr.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A61C382A3C169EC4CE8E8A /* RedecodeAsr.swift */; };
+		CA5C85646EBF0B7E16A33472 /* VISAI-NOTICE.txt in Resources */ = {isa = PBXBuildFile; fileRef = DB881086A9154557BB27B9AE /* VISAI-NOTICE.txt */; };
+		CB308C685746514B94ED56DA /* QuietCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9767A9C6FD2202A077DEB09E /* QuietCheck.swift */; };
+		CEA8EB48903C118C22838242 /* Recognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8672553BEB3D42FD87FE11CC /* Recognizer.swift */; };
+		DA452B70CF86602BED88B205 /* StopNoise.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D248389902317DF4CBC36E2 /* StopNoise.swift */; };
+		DACD346E935E65129CF34116 /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B8FC785927908718E0FFBE6 /* History.swift */; };
+		DF5841AD1C212CE99B03B9EB /* OPENTHAI-NOTICE.txt in Resources */ = {isa = PBXBuildFile; fileRef = D281B21A5C9617F43A610927 /* OPENTHAI-NOTICE.txt */; };
+		E286906644FBB4AF55F62DF6 /* SetupScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C9393434AF286527A57ED7A /* SetupScreen.swift */; };
+		EABAC21DB3A06E5B0A5D2856 /* libc++.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = E935CA151CD7D274C0C32801 /* libc++.tbd */; };
+		EB4078ECFFA78826E6A38A90 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5337BB983FC4020EF6026FA1 /* SettingsScreen.swift */; };
+		F3AF6667A5B75EDE70050E54 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CDA43C6CB3E7EA83398BE19 /* Theme.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		50E98B65F18AD1A55CCED5E9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1C27FCCC2D155B916836E0D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B9E87096BA4373ABE95BB5C3;
+			remoteInfo = ThaiCaptionsWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A46E802A53BDD6216384E19A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				6810781DA52643CAA6FBBB50 /* ThaiCaptionsWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0BF7F57CF8A2A4076BDF3B72 /* ThaiCaptionsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThaiCaptionsApp.swift; sourceTree = "<group>"; };
+		16195E7DC720F05E96A14E24 /* sarabun.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = sarabun.ttf; sourceTree = "<group>"; };
+		1B8FC785927908718E0FFBE6 /* History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
+		1CDA43C6CB3E7EA83398BE19 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		289A849FCF4AD4069BD58581 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		2C7AF1661DAE91C0DDC31C58 /* FONTS.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = FONTS.txt; sourceTree = "<group>"; };
+		2E76D58B781C558656C415F9 /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		3579F1E4B2D10833A610405D /* CoreML.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreML.framework; path = System/Library/Frameworks/CoreML.framework; sourceTree = SDKROOT; };
+		3C8297947BD227B6D853C685 /* Fonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fonts.swift; sourceTree = "<group>"; };
+		42208C95D1D104446CB51A1D /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/Localizable.strings; sourceTree = "<group>"; };
+		4281F1D6DA6780504E5B8BD2 /* CaptionScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionScreen.swift; sourceTree = "<group>"; };
+		44094BE9AB3A5A4934AF9C40 /* onnxruntime.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = onnxruntime.xcframework; path = Vendor/onnxruntime.xcframework; sourceTree = "<group>"; };
+		477682D60B7B5C31F67048D1 /* AudioInputs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioInputs.swift; sourceTree = "<group>"; };
+		5337BB983FC4020EF6026FA1 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+		53B8735F457C62145F6C6B26 /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
+		57844860261B1F6F7BFFBCD2 /* ModelManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelManager.swift; sourceTree = "<group>"; };
+		5B0193D0C050376F051C0F40 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		5D248389902317DF4CBC36E2 /* StopNoise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopNoise.swift; sourceTree = "<group>"; };
+		626D5F46E5499D60E05765BF /* noto_sans_thai_looped.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = noto_sans_thai_looped.ttf; sourceTree = "<group>"; };
+		63DC62B1A8C3EA13D16A0849 /* StartIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartIntent.swift; sourceTree = "<group>"; };
+		6770281D137345A4B8DD43F0 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
+		6C9393434AF286527A57ED7A /* SetupScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupScreen.swift; sourceTree = "<group>"; };
+		6CAFC4A53D495C9351775D86 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		6DF2BB327B1AC61D383F80E0 /* ThaiCaptionsWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ThaiCaptionsWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		73E07B741B5BC4E6F85A71A6 /* Ort.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ort.swift; sourceTree = "<group>"; };
+		76CEB6759702B2E079112B14 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		7BEE45CFF1086CFAB2518C4E /* CaptionWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionWidget.swift; sourceTree = "<group>"; };
+		7CF3318A516C95C74F2741D7 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		7DD7FF7483F47065D87F9A5D /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		7EEB9F68DD926E3939BE3A7E /* PaxaAsr.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaxaAsr.swift; sourceTree = "<group>"; };
+		83C7EF1D144F648E41C27A55 /* ThaiCaptions.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ThaiCaptions.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8672553BEB3D42FD87FE11CC /* Recognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recognizer.swift; sourceTree = "<group>"; };
+		8988333E3C52430D47BFEB39 /* Main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Main.swift; sourceTree = "<group>"; };
+		9009BE1F66AD47E6552F3DAF /* CaptionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionEngine.swift; sourceTree = "<group>"; };
+		91268B35BDF5F86E1A289763 /* CaptionPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionPipeline.swift; sourceTree = "<group>"; };
+		975C96A5294F1B2F93AC2F1B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9767A9C6FD2202A077DEB09E /* QuietCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietCheck.swift; sourceTree = "<group>"; };
+		99B21C0F2C70A3AB53FBF5D5 /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/Localizable.strings; sourceTree = "<group>"; };
+		9D31E380218AD9798C08C7C1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9D49B7EA13FC0828CF1D5A34 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
+		A69359CE53D69DD73D3B6A50 /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A8C4114B0C54DC38119614CF /* shim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shim.h; sourceTree = "<group>"; };
+		B46257346491D9D0ED146859 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C074821F1D3AC9CE8F45FF48 /* OPENTHAI-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OPENTHAI-LICENSE.txt"; sourceTree = "<group>"; };
+		C5A61C382A3C169EC4CE8E8A /* RedecodeAsr.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedecodeAsr.swift; sourceTree = "<group>"; };
+		C5C5E721394E4A2AD8C0A8D0 /* ThaiText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThaiText.swift; sourceTree = "<group>"; };
+		CBA919A3D5AD5A27826ED0BA /* PauseFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PauseFormatter.swift; sourceTree = "<group>"; };
+		D281B21A5C9617F43A610927 /* OPENTHAI-NOTICE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OPENTHAI-NOTICE.txt"; sourceTree = "<group>"; };
+		D6CF945C7EFFAB49B408B3F1 /* kanit.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = kanit.ttf; sourceTree = "<group>"; };
+		D75F8680FDDBE533FBC4C6CC /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		DB881086A9154557BB27B9AE /* VISAI-NOTICE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "VISAI-NOTICE.txt"; sourceTree = "<group>"; };
+		DBFC765CBF1D0C22BD8E3603 /* VisaiAsr.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisaiAsr.swift; sourceTree = "<group>"; };
+		E935CA151CD7D274C0C32801 /* libc++.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = "libc++.tbd"; path = "usr/lib/libc++.tbd"; sourceTree = SDKROOT; };
+		ECC9ADE205AFC56846F7DD98 /* prompt.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = prompt.ttf; sourceTree = "<group>"; };
+		EDE263E3FBDCECA0F4634555 /* SentencePiece.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentencePiece.swift; sourceTree = "<group>"; };
+		EF9DE66A86EC44B2BF589913 /* Dsp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dsp.swift; sourceTree = "<group>"; };
+		F97862B9D0DE6E2B1FF449B2 /* Accelerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accelerator.swift; sourceTree = "<group>"; };
+		FAC1501E2D239969A2BF83E9 /* HistoryScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryScreen.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D059010063AA3A42B13EA2FF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5963B4D741B6BD59BF6BB051 /* WidgetKit.framework in Frameworks */,
+				4603D0FBC1D4AAADE1DFF153 /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DF0274669F7BF5114B6A6A08 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				69EBE557A58670A020B2E4B4 /* onnxruntime.xcframework in Frameworks */,
+				6D053B6B33F23739CCFDFA57 /* CoreML.framework in Frameworks */,
+				EABAC21DB3A06E5B0A5D2856 /* libc++.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0364CCAD7C2549AF38CB4E85 = {
+			isa = PBXGroup;
+			children = (
+				AE837E89FB097B3F51FD606C /* ThaiCaptions */,
+				8967279744C16017CF3C557E /* ThaiCaptionsWidget */,
+				F95E002969ECCBC454386B17 /* Vendor */,
+				E028389057947877987BF24E /* Frameworks */,
+				C002AC1DF356029A82D911E7 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		0D79384369B52FF786D8B102 /* COnnxRuntime */ = {
+			isa = PBXGroup;
+			children = (
+				6770281D137345A4B8DD43F0 /* module.modulemap */,
+				A8C4114B0C54DC38119614CF /* shim.h */,
+			);
+			path = COnnxRuntime;
+			sourceTree = "<group>";
+		};
+		4C3B14E8614FC632856FA590 /* ASR */ = {
+			isa = PBXGroup;
+			children = (
+				F97862B9D0DE6E2B1FF449B2 /* Accelerator.swift */,
+				73E07B741B5BC4E6F85A71A6 /* Ort.swift */,
+				7EEB9F68DD926E3939BE3A7E /* PaxaAsr.swift */,
+				C5A61C382A3C169EC4CE8E8A /* RedecodeAsr.swift */,
+				DBFC765CBF1D0C22BD8E3603 /* VisaiAsr.swift */,
+			);
+			path = ASR;
+			sourceTree = "<group>";
+		};
+		4E5F0E0B10F78D6EADF69C97 /* licenses */ = {
+			isa = PBXGroup;
+			children = (
+				2C7AF1661DAE91C0DDC31C58 /* FONTS.txt */,
+				9D49B7EA13FC0828CF1D5A34 /* OFL.txt */,
+				C074821F1D3AC9CE8F45FF48 /* OPENTHAI-LICENSE.txt */,
+				D281B21A5C9617F43A610927 /* OPENTHAI-NOTICE.txt */,
+				DB881086A9154557BB27B9AE /* VISAI-NOTICE.txt */,
+			);
+			name = licenses;
+			path = "../../thai-captions/app/src/main/assets/licenses";
+			sourceTree = "<group>";
+		};
+		7D40631AC69A4CE4ADB446EF /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B46257346491D9D0ED146859 /* Assets.xcassets */,
+				975C96A5294F1B2F93AC2F1B /* Info.plist */,
+				E2CDF79E9ABB473A04D2998C /* AppShortcuts.strings */,
+				59AAA2DCA8B0FD2A22DF67CD /* InfoPlist.strings */,
+				6C5FAFF3A333A86A6D857F77 /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		8967279744C16017CF3C557E /* ThaiCaptionsWidget */ = {
+			isa = PBXGroup;
+			children = (
+				7BEE45CFF1086CFAB2518C4E /* CaptionWidget.swift */,
+				9D31E380218AD9798C08C7C1 /* Info.plist */,
+				0A513A3D05F2410B2C17FDA9 /* Localizable.strings */,
+			);
+			path = ThaiCaptionsWidget;
+			sourceTree = "<group>";
+		};
+		9CADD7671E8D79A46DFDB711 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				9EF70CEA02FE88A54391C8DE /* font */,
+				4E5F0E0B10F78D6EADF69C97 /* licenses */,
+			);
+			name = Fonts;
+			sourceTree = "<group>";
+		};
+		9EF70CEA02FE88A54391C8DE /* font */ = {
+			isa = PBXGroup;
+			children = (
+				D6CF945C7EFFAB49B408B3F1 /* kanit.ttf */,
+				626D5F46E5499D60E05765BF /* noto_sans_thai_looped.ttf */,
+				ECC9ADE205AFC56846F7DD98 /* prompt.ttf */,
+				16195E7DC720F05E96A14E24 /* sarabun.ttf */,
+			);
+			name = font;
+			path = "../../thai-captions/app/src/main/res/font";
+			sourceTree = "<group>";
+		};
+		AE837E89FB097B3F51FD606C /* ThaiCaptions */ = {
+			isa = PBXGroup;
+			children = (
+				D6173B14011F9C834CF3D9C4 /* App */,
+				4C3B14E8614FC632856FA590 /* ASR */,
+				C87507DD36A5F1AAD5BB9784 /* Core */,
+				9CADD7671E8D79A46DFDB711 /* Fonts */,
+				7D40631AC69A4CE4ADB446EF /* Resources */,
+			);
+			path = ThaiCaptions;
+			sourceTree = "<group>";
+		};
+		C002AC1DF356029A82D911E7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				83C7EF1D144F648E41C27A55 /* ThaiCaptions.app */,
+				6DF2BB327B1AC61D383F80E0 /* ThaiCaptionsWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C87507DD36A5F1AAD5BB9784 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				91268B35BDF5F86E1A289763 /* CaptionPipeline.swift */,
+				EF9DE66A86EC44B2BF589913 /* Dsp.swift */,
+				1B8FC785927908718E0FFBE6 /* History.swift */,
+				CBA919A3D5AD5A27826ED0BA /* PauseFormatter.swift */,
+				9767A9C6FD2202A077DEB09E /* QuietCheck.swift */,
+				8672553BEB3D42FD87FE11CC /* Recognizer.swift */,
+				EDE263E3FBDCECA0F4634555 /* SentencePiece.swift */,
+				5D248389902317DF4CBC36E2 /* StopNoise.swift */,
+				C5C5E721394E4A2AD8C0A8D0 /* ThaiText.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		D6173B14011F9C834CF3D9C4 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				477682D60B7B5C31F67048D1 /* AudioInputs.swift */,
+				9009BE1F66AD47E6552F3DAF /* CaptionEngine.swift */,
+				4281F1D6DA6780504E5B8BD2 /* CaptionScreen.swift */,
+				3C8297947BD227B6D853C685 /* Fonts.swift */,
+				FAC1501E2D239969A2BF83E9 /* HistoryScreen.swift */,
+				8988333E3C52430D47BFEB39 /* Main.swift */,
+				57844860261B1F6F7BFFBCD2 /* ModelManager.swift */,
+				5B0193D0C050376F051C0F40 /* Settings.swift */,
+				5337BB983FC4020EF6026FA1 /* SettingsScreen.swift */,
+				6C9393434AF286527A57ED7A /* SetupScreen.swift */,
+				63DC62B1A8C3EA13D16A0849 /* StartIntent.swift */,
+				53B8735F457C62145F6C6B26 /* Strings.swift */,
+				0BF7F57CF8A2A4076BDF3B72 /* ThaiCaptionsApp.swift */,
+				1CDA43C6CB3E7EA83398BE19 /* Theme.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		E028389057947877987BF24E /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				3579F1E4B2D10833A610405D /* CoreML.framework */,
+				E935CA151CD7D274C0C32801 /* libc++.tbd */,
+				44094BE9AB3A5A4934AF9C40 /* onnxruntime.xcframework */,
+				289A849FCF4AD4069BD58581 /* SwiftUI.framework */,
+				6CAFC4A53D495C9351775D86 /* WidgetKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		F95E002969ECCBC454386B17 /* Vendor */ = {
+			isa = PBXGroup;
+			children = (
+				0D79384369B52FF786D8B102 /* COnnxRuntime */,
+			);
+			path = Vendor;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		47FE22DE08D42DD9B161C9DC /* ThaiCaptions */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E3A4EEB1E1D90CAEF05994B7 /* Build configuration list for PBXNativeTarget "ThaiCaptions" */;
+			buildPhases = (
+				EBE94F37B22CDD54FFD2E023 /* Check ONNX Runtime */,
+				267E742450A51C8BC9F7B46F /* Sources */,
+				143C9DDCEBDC3C04FAA469B8 /* Resources */,
+				DF0274669F7BF5114B6A6A08 /* Frameworks */,
+				A46E802A53BDD6216384E19A /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				97A583D71759C2DC360C06E4 /* PBXTargetDependency */,
+			);
+			name = ThaiCaptions;
+			packageProductDependencies = (
+			);
+			productName = ThaiCaptions;
+			productReference = 83C7EF1D144F648E41C27A55 /* ThaiCaptions.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B9E87096BA4373ABE95BB5C3 /* ThaiCaptionsWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2A18746A85A9E16D20C0D0FF /* Build configuration list for PBXNativeTarget "ThaiCaptionsWidget" */;
+			buildPhases = (
+				2A4FC48EBD595690F5AF9E99 /* Sources */,
+				4D73B9864815F86EFF4C1A53 /* Resources */,
+				D059010063AA3A42B13EA2FF /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ThaiCaptionsWidget;
+			packageProductDependencies = (
+			);
+			productName = ThaiCaptionsWidget;
+			productReference = 6DF2BB327B1AC61D383F80E0 /* ThaiCaptionsWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B1C27FCCC2D155B916836E0D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					47FE22DE08D42DD9B161C9DC = {
+						ProvisioningStyle = Automatic;
+					};
+					B9E87096BA4373ABE95BB5C3 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = E8114AF5696CB5FB7A971EB1 /* Build configuration list for PBXProject "ThaiCaptions" */;
+			developmentRegion = th;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				th,
+			);
+			mainGroup = 0364CCAD7C2549AF38CB4E85;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C002AC1DF356029A82D911E7 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				47FE22DE08D42DD9B161C9DC /* ThaiCaptions */,
+				B9E87096BA4373ABE95BB5C3 /* ThaiCaptionsWidget */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		143C9DDCEBDC3C04FAA469B8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				93701671382ACCD771523F6E /* AppShortcuts.strings in Resources */,
+				0EFC3D5324AE4BAD177AB893 /* Assets.xcassets in Resources */,
+				3607B1E68E56F157F630EF97 /* FONTS.txt in Resources */,
+				AA00CE9F1F5B454B369CE7B8 /* InfoPlist.strings in Resources */,
+				0FBCC576498A60D8A92C76C8 /* Localizable.strings in Resources */,
+				4B7FFCEBF6DB14F9E6350765 /* OFL.txt in Resources */,
+				AD1FCFBE38C74980EC55A149 /* OPENTHAI-LICENSE.txt in Resources */,
+				DF5841AD1C212CE99B03B9EB /* OPENTHAI-NOTICE.txt in Resources */,
+				CA5C85646EBF0B7E16A33472 /* VISAI-NOTICE.txt in Resources */,
+				A869693804CB906C811A51DF /* kanit.ttf in Resources */,
+				752B685EAFDB03F4F94C86D2 /* noto_sans_thai_looped.ttf in Resources */,
+				14FB4E8F4C9D6D2B6DD66D21 /* prompt.ttf in Resources */,
+				2806CC36D57E19DA6AD6A23D /* sarabun.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D73B9864815F86EFF4C1A53 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				291FD097337A336DDCD099B9 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		EBE94F37B22CDD54FFD2E023 /* Check ONNX Runtime */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Check ONNX Runtime";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ ! -d \"$SRCROOT/Vendor/onnxruntime.xcframework\" ]; then\n  echo \"error: ONNX Runtime is missing. Run ios/scripts/fetch-onnxruntime.sh once, then build again.\"\n  exit 1\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		267E742450A51C8BC9F7B46F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C3A6F50834FE38C5BDA9C787 /* Accelerator.swift in Sources */,
+				9008E1C6D67A548E149F9976 /* AudioInputs.swift in Sources */,
+				675316627D3D17A6D00AF46E /* CaptionEngine.swift in Sources */,
+				2447FC1C16A4004A65660439 /* CaptionPipeline.swift in Sources */,
+				B71B723BF4AC825A47043491 /* CaptionScreen.swift in Sources */,
+				83CF82484768FE9B5CADBFB2 /* Dsp.swift in Sources */,
+				492F5C2441639D91755AA620 /* Fonts.swift in Sources */,
+				DACD346E935E65129CF34116 /* History.swift in Sources */,
+				43B538DB14999A78A63E1E83 /* HistoryScreen.swift in Sources */,
+				C0D3E265D3B960EE279A25D5 /* Main.swift in Sources */,
+				2F6C011AE74F391962F3AAFF /* ModelManager.swift in Sources */,
+				4CC49A0481B2581DD9287EF2 /* Ort.swift in Sources */,
+				09E104BAC0AB4BE559D8F260 /* PauseFormatter.swift in Sources */,
+				7FBA49A6E8BAD8A58C837861 /* PaxaAsr.swift in Sources */,
+				CB308C685746514B94ED56DA /* QuietCheck.swift in Sources */,
+				CEA8EB48903C118C22838242 /* Recognizer.swift in Sources */,
+				C8C37E48F245313ECC167686 /* RedecodeAsr.swift in Sources */,
+				5AA897E22B0047C796306B22 /* SentencePiece.swift in Sources */,
+				B26DD598BDF5532FCF5F8EF2 /* Settings.swift in Sources */,
+				EB4078ECFFA78826E6A38A90 /* SettingsScreen.swift in Sources */,
+				E286906644FBB4AF55F62DF6 /* SetupScreen.swift in Sources */,
+				812AF984DF96A298D5E141F8 /* StartIntent.swift in Sources */,
+				DA452B70CF86602BED88B205 /* StopNoise.swift in Sources */,
+				47C09D6A61529118A9B5973B /* Strings.swift in Sources */,
+				16F894697FA21644F87FABA0 /* ThaiCaptionsApp.swift in Sources */,
+				3DE649CC62ACB6DC9551B02B /* ThaiText.swift in Sources */,
+				F3AF6667A5B75EDE70050E54 /* Theme.swift in Sources */,
+				594B69E5A042FE16F5189E55 /* VisaiAsr.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2A4FC48EBD595690F5AF9E99 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8525CFB2871051E877BB1178 /* CaptionWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		97A583D71759C2DC360C06E4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B9E87096BA4373ABE95BB5C3 /* ThaiCaptionsWidget */;
+			targetProxy = 50E98B65F18AD1A55CCED5E9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		0A513A3D05F2410B2C17FDA9 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				7CF3318A516C95C74F2741D7 /* en */,
+				42208C95D1D104446CB51A1D /* th */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		59AAA2DCA8B0FD2A22DF67CD /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				7DD7FF7483F47065D87F9A5D /* en */,
+				A69359CE53D69DD73D3B6A50 /* th */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		6C5FAFF3A333A86A6D857F77 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				D75F8680FDDBE533FBC4C6CC /* en */,
+				99B21C0F2C70A3AB53FBF5D5 /* th */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		E2CDF79E9ABB473A04D2998C /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				76CEB6759702B2E079112B14 /* en */,
+				2E76D58B781C558656C415F9 /* th */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		081147CE31F8590128D0E7A8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ThaiCaptionsWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = th.captions.app.widget;
+				PRODUCT_NAME = ThaiCaptionsWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		4343B6C3C689689BF22AEA5D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Vendor\"",
+				);
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = "$(inherited) $(SRCROOT)/Vendor/onnxruntime.xcframework/ios-arm64";
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(inherited) $(SRCROOT)/Vendor/onnxruntime.xcframework/ios-arm64_x86_64-simulator";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ThaiCaptions/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = th.captions.app;
+				PRODUCT_NAME = ThaiCaptions;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Vendor/COnnxRuntime";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		783458F8CE09A6F548AB0997 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		91BDEA7AFD148330394D9641 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Vendor\"",
+				);
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = "$(inherited) $(SRCROOT)/Vendor/onnxruntime.xcframework/ios-arm64";
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(inherited) $(SRCROOT)/Vendor/onnxruntime.xcframework/ios-arm64_x86_64-simulator";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ThaiCaptions/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = th.captions.app;
+				PRODUCT_NAME = ThaiCaptions;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Vendor/COnnxRuntime";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D59874321E5F303E0C39922D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F9728F67C783785FF0523D48 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ThaiCaptionsWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = th.captions.app.widget;
+				PRODUCT_NAME = ThaiCaptionsWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2A18746A85A9E16D20C0D0FF /* Build configuration list for PBXNativeTarget "ThaiCaptionsWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F9728F67C783785FF0523D48 /* Debug */,
+				081147CE31F8590128D0E7A8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E3A4EEB1E1D90CAEF05994B7 /* Build configuration list for PBXNativeTarget "ThaiCaptions" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				91BDEA7AFD148330394D9641 /* Debug */,
+				4343B6C3C689689BF22AEA5D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E8114AF5696CB5FB7A971EB1 /* Build configuration list for PBXProject "ThaiCaptions" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D59874321E5F303E0C39922D /* Debug */,
+				783458F8CE09A6F548AB0997 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B1C27FCCC2D155B916836E0D /* Project object */;
+}

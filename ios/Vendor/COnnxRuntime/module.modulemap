@@ -1,0 +1,7 @@
+// Lets Swift import the ONNX Runtime C API from Vendor/onnxruntime.xcframework
+// (fetched by scripts/fetch-onnxruntime.sh).
+module COnnxRuntime [system] {
+  header "shim.h"
+  link "c++"
+  export *
+}
